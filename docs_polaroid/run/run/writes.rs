@@ -45,7 +45,7 @@ fn write_is_called_once_with_all_its_rows_also_when_there_are_none() -> Result {
         "all".into(),
         "each".into(),
     ];
-    run(&pipeline, &[], &writers, &output)?;
+    run(&pipeline, &writers, &output)?;
     assert_eq!((seen("none"), seen("all")), (vec![0], vec![2]));
     let at = |name: &str| {
         output
@@ -72,7 +72,7 @@ fn write_is_never_called_when_the_data_above_it_failed() -> Result {
             json!({ "path": "rows.csv", "name": "above failed" })
         ),
     ]))?;
-    assert!(run(&pipeline, &[], &["write".into()], &output).is_err());
+    assert!(run(&pipeline, &["write".into()], &output).is_err());
     assert_eq!(seen("above failed"), Vec::<usize>::new());
     Ok(())
 }

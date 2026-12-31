@@ -26,7 +26,6 @@ fn levels(
     let mut levels = Vec::new();
     run_with(
         pipeline,
-        &[],
         &writers,
         output,
         &HashMap::new(),

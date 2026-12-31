@@ -7,6 +7,7 @@ mod writings;
 use std::collections::HashMap;
 use std::time::Duration;
 
+use polaroid_core::registry::Writes;
 use polaroid_core::{Fault, FrameId, NodeId, Pipeline, Writing};
 use polars::prelude::*;
 
@@ -17,59 +18,50 @@ use crate::output::Output;
 use crate::sources::clashes;
 use crate::stream::streamed;
 
-/// Runs `pipeline` into `output`: writes the targets of `writers`, and returns `frames` in order.
+/// Runs `pipeline` into `output`: writes the targets of `writers`, all of them or none.
 pub fn run(
     pipeline: &Pipeline,
-    frames: &[FrameId],
     writers: &[NodeId],
     output: &Output,
-) -> Result<Vec<DataFrame>, Fault> {
-    run_with(
-        pipeline,
-        frames,
-        writers,
-        output,
-        &HashMap::new(),
-        |_, _, _, _| (),
-    )
-    .map(|(rows, _)| rows)
+) -> Result<(), Fault> {
+    run_with(pipeline, writers, output, &HashMap::new(), |_, _, _, _| ()).map(|_| ())
 }
 
-/// Runs as `run` does from `kept`, calls `each` per level, says if the last is unshared.
+/// Runs as `run` does from `kept`, calls `each` per level, says if the last collect is unshared.
 pub fn run_with(
     pipeline: &Pipeline,
-    frames: &[FrameId],
     writers: &[NodeId],
     output: &Output,
     kept: &HashMap<FrameId, DataFrame>,
     each: impl FnMut(&[FrameId], &[DataFrame], Duration, bool),
-) -> Result<(Vec<DataFrame>, bool), Fault> {
+) -> Result<bool, Fault> {
     let writings = writings(pipeline, writers)?;
-    let frames = led(pipeline, frames)?;
-    clashes(pipeline, &frames, &writings, output)?;
-    let (plans, written) = plans(pipeline, &frames, &writings, kept)?;
+    let frames: Vec<FrameId> = writings
+        .iter()
+        .map(|Writing { frame, .. }| frame.clone())
+        .collect();
+    clashes(pipeline, &writings, output)?;
+    let first = planned(pipeline, &frames, kept)?;
     let door = Door::open(output, &writings)?;
-    let levels = pipeline.levels(&asked(&frames, &writings), kept);
-    let (plans, written) = match levels.is_empty() {
-        true => (plans, written),
+    let levels = pipeline.levels(&frames, kept);
+    let plans = match levels.is_empty() {
+        true => first,
         false => {
             let kept = self::kept::kept(pipeline, levels, kept, each)?;
-            self::plans(pipeline, &frames, &writings, &kept)?
+            planned(pipeline, &frames, &kept)?
         }
     };
-    let written = sinks(written, &writings, &door)?;
-    let (rows, written, unshared) = collected(plans, written)?;
-    columns(
-        pipeline,
-        &frames,
-        &rows,
-        &writings,
-        &written,
-        &HashMap::new(),
-    )?;
-    write(&writings, written, &door)?;
+    let (rows, unshared) = streamed(sinks(plans, &writings, &door)?)?;
+    // the rows of a sink are in its file, so there are none to compare
+    let written = writings
+        .iter()
+        .zip(&rows)
+        .filter(|(writing, _)| !matches!(writing.writes, Writes::Sink(_)))
+        .map(|(writing, rows)| (&writing.frame, rows));
+    columns(pipeline, written, &HashMap::new())?;
+    write(&writings, rows, &door)?;
     door.finish()?;
-    Ok((rows, unshared))
+    Ok(unshared)
 }
 
 /// Collects `frames` of `pipeline` in the order asked, and touches no file, directory or lock.
@@ -95,7 +87,10 @@ pub fn collect_with(
     kept: &HashMap<FrameId, DataFrame>,
     each: impl FnMut(&[FrameId], &[DataFrame], Duration, bool),
 ) -> Result<(Vec<DataFrame>, bool), Fault> {
-    let frames = led(pipeline, frames)?;
+    let frames = frames
+        .iter()
+        .map(|frame| pipeline.led(frame))
+        .collect::<Result<Vec<FrameId>, Fault>>()?;
     // a kept frame asked less a column is collected with the rest, so nothing computes the column
     let is_whole = |frame: &FrameId| {
         without
@@ -118,79 +113,21 @@ pub(crate) fn checked(
     without: &HashMap<FrameId, Vec<PlSmallStr>>,
     kept: &HashMap<FrameId, DataFrame>,
 ) -> Result<(Vec<DataFrame>, bool), Fault> {
-    let (plans, _) = plans(pipeline, frames, &[], kept)?;
-    let plans = std::iter::zip(frames, plans)
+    let plans = std::iter::zip(frames, planned(pipeline, frames, kept)?)
         .map(|(frame, plan)| match without.get(frame) {
             Some(names) => plan.drop(by_name(names.clone(), false, false)),
             None => plan,
         })
         .collect();
-    let (rows, _, unshared) = collected(plans, Vec::new())?;
-    columns(pipeline, frames, &rows, &[], &[], without)?;
-    Ok((rows, unshared))
-}
-
-/// Returns each frame of `frames` as the pipeline names it.
-fn led(
-    pipeline: &Pipeline,
-    frames: &[FrameId],
-) -> Result<Vec<FrameId>, Fault> {
-    frames
-        .iter()
-        .map(|frame| pipeline.led(frame))
-        .collect()
-}
-
-/// Returns `frames` followed by the frame of each writer.
-fn asked(
-    frames: &[FrameId],
-    writings: &[Writing],
-) -> Vec<FrameId> {
-    frames
-        .iter()
-        .chain(
-            writings
-                .iter()
-                .map(|writing| &writing.frame),
-        )
-        .cloned()
-        .collect()
-}
-
-/// Asks the pipeline once for the plans of `frames` and of each writer's frame, with `kept` read.
-fn plans(
-    pipeline: &Pipeline,
-    frames: &[FrameId],
-    writings: &[Writing],
-    kept: &HashMap<FrameId, DataFrame>,
-) -> Result<(Vec<LazyFrame>, Vec<LazyFrame>), Fault> {
-    let asked = asked(frames, writings);
-    let mut plans = planned(pipeline, &asked, pipeline.plans_with(&asked, kept))?.into_iter();
-    let wanted = plans
-        .by_ref()
-        .take(frames.len())
-        .collect();
-    Ok((wanted, plans.collect()))
-}
-
-/// Collects the frames' and writers' plans in one call: rows apart, and whether it shared nothing.
-fn collected(
-    plans: Vec<LazyFrame>,
-    written: Vec<LazyFrame>,
-) -> Result<(Vec<DataFrame>, Vec<DataFrame>, bool), Fault> {
-    let wanted = plans.len();
-    let (rows, unshared) = streamed(
-        plans
-            .into_iter()
-            .chain(written)
-            .collect(),
+    let (rows, unshared) = streamed(plans)?;
+    columns(
+        pipeline,
+        frames
+            .iter()
+            .zip(&rows),
+        without,
     )?;
-    let mut rows = rows.into_iter();
-    let frames = rows
-        .by_ref()
-        .take(wanted)
-        .collect();
-    Ok((frames, rows.collect(), unshared))
+    Ok((rows, unshared))
 }
 
 /// Returns `fault` as a fault of the node `id`.

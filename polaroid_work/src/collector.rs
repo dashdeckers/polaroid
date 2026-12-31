@@ -146,7 +146,7 @@ impl Worker {
         }?;
         // the log is the lock that keeps another run out of the directory
         let _lock = output.log()?;
-        run_with(pipeline, &[], writers, &output, kept, |_, _, _, _| ()).map(|_| ())
+        run_with(pipeline, writers, &output, kept, |_, _, _, _| ()).map(|_| ())
     }
 }
 

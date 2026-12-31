@@ -81,7 +81,7 @@ fn a_run_that_fails_in_the_collect_or_in_a_write_leaves_every_old_target() -> Re
         (in_collect, None),
         (in_write, Some("neg".into())),
     ] {
-        let fault = run(&pipeline, &[], &writers, &output).err();
+        let fault = run(&pipeline, &writers, &output).err();
         assert_eq!(
             fault.map(|fault| (fault.stage, fault.node)),
             Some((Stage::Run, node))

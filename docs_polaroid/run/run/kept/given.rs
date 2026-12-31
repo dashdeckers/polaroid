@@ -69,7 +69,6 @@ fn a_run_given_kept_rows_writes_what_it_writes_without_them_and_computes_nothing
     let mut kept = HashMap::new();
     run_with(
         &pipeline,
-        &[],
         &writers,
         &first,
         &HashMap::new(),
@@ -84,7 +83,7 @@ fn a_run_given_kept_rows_writes_what_it_writes_without_them_and_computes_nothing
     )?;
     let before = noted("given, run");
     let (_again_scratch, again) = place()?;
-    run_with(&pipeline, &[], &writers, &again, &kept, |_, _, _, _| ())?;
+    run_with(&pipeline, &writers, &again, &kept, |_, _, _, _| ())?;
     assert_eq!(noted("given, run"), before);
     assert_eq!(sorted(&again, "few.csv"), sorted(&first, "few.csv"));
     assert_eq!(sorted(&again, "few.csv"), ["1", "2", "n"]);

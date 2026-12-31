@@ -3,25 +3,19 @@
 use std::path::{Component, Path, PathBuf};
 
 use glob::Pattern;
-use polaroid_core::{Fault, FrameId, NodeId, Pipeline, Stage, Writing, globbed, overlaps};
+use polaroid_core::{Fault, NodeId, Pipeline, Stage, Writing, globbed, overlaps};
 
 use crate::output::{Output, real};
 
-/// Refuses the run if a node above `frames` or a writer reads a target of `writings` or inside one.
+/// Refuses the run if a node above the writers of `writings` reads a target of theirs or in one.
 pub(crate) fn clashes(
     pipeline: &Pipeline,
-    frames: &[FrameId],
     writings: &[Writing],
     output: &Output,
 ) -> Result<(), Fault> {
-    let ids: Vec<NodeId> = frames
+    let ids: Vec<NodeId> = writings
         .iter()
-        .chain(
-            writings
-                .iter()
-                .map(|writing| &writing.frame),
-        )
-        .map(|frame| frame.node.clone())
+        .map(|Writing { frame, .. }| frame.node.clone())
         .collect();
     let readers = pipeline.upstream(&ids);
     for id in pipeline

@@ -35,7 +35,7 @@ fn halved(sink: &str) -> Result<Option<Fault>> {
     assert_eq!(faults, Vec::<String>::new());
     let output = Output::open(&scratch.path("out"), &scratch.path("plant.json"))?;
     let writers = [NodeId::from("save")];
-    Ok(run(&pipeline, &[], &writers, &output).err())
+    Ok(run(&pipeline, &writers, &output).err())
 }
 
 #[test]

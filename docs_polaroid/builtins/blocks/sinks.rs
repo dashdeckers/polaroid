@@ -7,7 +7,7 @@ mod parquet;
 use std::fs;
 
 use polaroid_core::FrameId;
-use polaroid_run::{Output, run};
+use polaroid_run::{Output, collect, run};
 use polars::prelude::*;
 use serde_json::{Value, json};
 
@@ -64,7 +64,9 @@ pub(super) fn written(
         &pipeline,
     )?;
     let frame = FrameId::try_from("write/frame".to_owned())?;
-    let mut frames = run(&checked(nodes)?, &[frame], &["write".into()], &output)?;
+    let pipeline = checked(nodes)?;
+    run(&pipeline, &["write".into()], &output)?;
+    let mut frames = collect(&pipeline, &[frame])?;
     let bytes = fs::read(
         output
             .directory()

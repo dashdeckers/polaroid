@@ -3,32 +3,19 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use polaroid_core::registry::Writes;
-use polaroid_core::{Fault, FrameId, NodeId, Pipeline, Stage, Writing, caught};
+use polaroid_core::{Fault, FrameId, NodeId, Pipeline, Stage, caught};
 use polars::prelude::*;
 
 use super::of;
 use crate::stream::polars;
 
-/// Refuses the first frame, wanted or written, whose columns are not the check's less `without`.
-pub(super) fn columns(
+/// Refuses the first frame of `given` whose rows have not the check's columns less `without`.
+pub(super) fn columns<'a>(
     pipeline: &Pipeline,
-    frames: &[FrameId],
-    rows: &[DataFrame],
-    writings: &[Writing],
-    written: &[DataFrame],
+    given: impl Iterator<Item = (&'a FrameId, &'a DataFrame)>,
     without: &HashMap<FrameId, Vec<PlSmallStr>>,
 ) -> Result<(), Fault> {
-    let writes = writings
-        .iter()
-        .zip(written)
-        .filter(|(writing, _)| !matches!(writing.writes, Writes::Sink(_)))
-        .map(|(writing, rows)| (&writing.frame, rows));
-    for (frame, rows) in frames
-        .iter()
-        .zip(rows)
-        .chain(writes)
-    {
+    for (frame, rows) in given {
         let mut found = pipeline.columns(frame)?;
         for name in without
             .get(frame)
@@ -42,15 +29,15 @@ pub(super) fn columns(
     Ok(())
 }
 
-/// Returns the plans of `frames` once the columns Polars plans for each are those the check found.
+/// Returns the plans of `frames` read from `kept`, once Polars plans the check's columns for each.
 pub(super) fn planned(
     pipeline: &Pipeline,
     frames: &[FrameId],
-    plans: Vec<Result<LazyFrame, Fault>>,
+    kept: &HashMap<FrameId, DataFrame>,
 ) -> Result<Vec<LazyFrame>, Fault> {
     frames
         .iter()
-        .zip(plans)
+        .zip(pipeline.plans_with(frames, kept))
         .map(|(frame, plan)| {
             let mut plan = plan?;
             let schema = caught(|| plan.collect_schema())?.map_err(polars)?;

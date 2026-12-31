@@ -177,9 +177,14 @@ fn a_part_read_by_a_window_block_and_by_a_writer_is_computed_once() -> Result {
             json!(["tally/frame"]),
             summed("rolling")?
         ),
+        node(
+            "sums",
+            "write_csv",
+            json!(["block/frame"]),
+            json!({ "path": "sums.csv" })
+        ),
     ]);
-    let frame = FrameId::new("block".into(), "frame");
-    run_all(&checked(nodes)?, &[frame], &["write".into()], &output)?;
+    run_all(&checked(nodes)?, &["write".into(), "sums".into()], &output)?;
     assert_eq!(
         seen("windowed")
             .iter()

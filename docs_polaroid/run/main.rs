@@ -202,7 +202,7 @@ fn wrote(
         .iter()
         .map(|&id| id.into())
         .collect();
-    run(pipeline, &[], &writers, output).err()
+    run(pipeline, &writers, output).err()
 }
 
 /// Returns the frame written `node/output`.

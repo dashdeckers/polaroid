@@ -245,7 +245,7 @@ cover these:
       names, compared name by name with every target of the pipeline, without the file system. It
       sees no absolute source, no `..`, no link, and no output directory a program opened
       elsewhere],
-    [`run`], [every source of the nodes above the frames asked and the writers, relative or
+    [`run`], [every source of the nodes above the writers, relative or
       absolute, made real: a relative one joined to the pipeline's directory, what exists of it
       resolved, links and `..` included, and for a source read as a glob the part from its first
       glob on left as a pattern; a source read as plain text is resolved whole. It is compared
@@ -275,23 +275,21 @@ cover these:
 
 == Running
 
-`run` is for writing. It is given the pipeline, the frames wanted, the nodes whose targets are
-written and the output directory (`Output`), and it returns the frames in the order asked, or one
-fault. `run_with` is `run` that starts from the rows of kept frames a caller already has, and calls
-a function with each level of kept frames it collected, its rows, the time it took and whether
-Polars ran it without sharing; it returns the frames, and the same answer for the last collect.
-`polaroid run` logs them, and gives it every enabled writer, no frame and no kept rows (@cli).
-`collect` is for frames alone, as a preview asks: it takes no output directory and no lock, and
+`run` writes. It is given the pipeline, the nodes whose targets are written and the output directory
+(`Output`), and it returns nothing, or one fault. `run_with` is `run` that starts from the rows of
+kept frames a caller already has, and calls a function with each level of kept frames it collected,
+its rows, the time it took and whether Polars ran it without sharing; it returns that same answer
+for the last collect. `polaroid run` logs them, and gives it every enabled writer and no kept rows
+(@cli). `collect` gives frames, as a preview asks: it takes no output directory and no lock, and
 touches nothing on disk. It collects the kept frames above its frames as a run does, then its frames
 with `checked`, the step each level of kept frames is collected with. `collect_with` is to `collect`
-what `run_with` is to `run`, with the same two answers, so a caller learns in the same way from both
-whether Polars shared; the editor's session uses it, and `collect`, `locate` and `run` drop it. It
-also takes, by frame as the pipeline names it, names of columns to leave out of a frame asked:
-`checked` drops them by name, so Polars never computes them, and checks what comes back against the
-rest of the check's columns. A name the frame lacks is ignored, since a disabled plot hands its
-input on, and each name is taken as written, never as a pattern. Kept frames are always collected
-whole, and a kept frame asked loses only the columns of its answer. It is an argument and not a
-third function, so that one path leads from `collect` to `checked`.
+what `run_with` is to `run`; the editor's session uses it. It also takes, by frame as the pipeline
+names it, names of columns to leave out of a frame asked: `checked` drops them by name, so Polars
+never computes them, and checks what comes back against the rest of the check's columns. A name the
+frame lacks is ignored, since a disabled plot hands its input on, and each name is taken as written,
+never as a pattern. Kept frames are always collected whole, and a kept frame asked loses only the
+columns of its answer. It is an argument and not a third function, so that one path leads from
+`collect` to `checked`.
 
 #snip("../polaroid_run/src/run.rs", item("run_with"), item("collect"), item("collect_with"), item("checked"))
 
@@ -301,36 +299,35 @@ that can be known is known:
 + `writings` finds each writer among the pipeline's `writes`. A node asked twice is a fault of
   that node, and so is one that is not there, with the reason: "writes nothing: it is faulty", or
   incomplete, not enabled, missing, or no writer.
-+ `led` names each frame wanted as the pipeline does.
 + `clashes` compares the files read with the targets, as the section before says.
-+ `plans` asks the pipeline, in one call, for the plans of the frames wanted and of the frame each
-  writer writes, with the kept rows given read from their rows, so every fault is found before
-  anything is collected. `planned` compares the columns Polars plans for each (`collect_schema`)
-  with those the check found, so a source whose header, first footer or listing changed since the
-  check is refused here, before the door opens: nothing is created and nothing deleted. A panic of
-  Polars while it resolves a plan is caught, a fault at stage `Panic`. Each level of kept frames and
-  `collect` go through the same step.
++ `planned` asks the pipeline, in one call, for the plans of the frame each writer writes, with the
+  kept rows given read from their rows, so every fault is found before anything is collected, and
+  compares the columns Polars plans for each (`collect_schema`) with those the check found, so a
+  source whose header, first footer or listing changed since the check is refused here, before the
+  door opens: nothing is created and nothing deleted. A panic of Polars while it resolves a plan is
+  caught, a fault at stage `Panic`. Each level of kept frames and `collect` go through the same
+  step.
 + The door opens: it takes the lock, checks the way to every target with nothing made, refuses an
   `old` that is not empty, removes a `new` left by an earlier run, and makes it anew.
-+ `kept` collects the levels of kept frames above the frames wanted and the writers' frames,
-  below the kept rows given, one level after another, and keeps their rows. When there is no
-  level, the plans of the step before are the ones collected; when there is one, `plans` asks
-  once more, with every kept frame read from its rows.
++ `kept` collects the levels of kept frames above the writers' frames, below the kept rows given,
+  one level after another, and keeps their rows. When there is no level, the plans of the step
+  before are the ones collected; when there is one, `planned` asks once more, with every kept frame
+  read from its rows.
 + `sinks` hands each sink's plan to Polars' `sink`, with the file the door creates. A fault of
   that call names the sink.
-+ `collected` collects every plan in one call, with the streaming engine, so a part that several
++ `streamed` collects every plan in one call, with the streaming engine, so a part that several
   plans share is computed once.
-+ `columns` compares the columns of the rows of every frame collected, wanted or for a `write`,
-  with those the check found: a block that tells Polars another type than it computes shows it
-  only in its rows. A plugin kernel that does so fails already in the collect, since its library
-  compares each result with its field (@plugin). A sink's rows are not compared, since Polars
-  streams them into its file; a step in the sink's plan that compared each batch would cost the
-  sharing of work: with two sinks and a write of one step, Polars computed that step twice.
++ `columns` compares the columns of the rows of every frame collected for a `write`, with those the
+  check found: a block that tells Polars another type than it computes shows it only in its rows. A
+  plugin kernel that does so fails already in the collect, since its library compares each result
+  with its field (@plugin). A sink's rows are not compared, since Polars streams them into its file;
+  a step in the sink's plan that compared each batch would cost the sharing of work: with two sinks
+  and a write of one step, Polars computed that step twice. `collect` compares every frame wanted.
 + `write` calls each `Write` and `WriteFiles` with its rows, in the order the writers were given.
 + The door finishes: the old targets are moved aside and the new ones in.
 
-- *The frames come back in the order asked,* a frame asked twice twice, and a writer inside a use
-  of a group writes its file like any other.
+- *`collect` gives the frames in the order asked,* a frame asked twice twice, and a writer inside a
+  use of a group writes its file like any other.
   #example("run/run.rs", "the_frames_come_back_in_the_order_asked_and_the_targets_are_written")
   #example("run/run/asked.rs", "a_frame_asked_twice_comes_back_twice")
   #example("run/run/asked.rs", "a_writer_inside_a_use_of_a_group_writes_its_file")
@@ -345,11 +342,11 @@ that can be known is known:
 - *Collecting frames makes nothing on disk,* and works while another run holds the lock.
   #example("run/run/asked.rs", "collecting_frames_makes_nothing_on_disk_and_works_while_a_run_holds_the_lock")
 - *Shared work is computed once where Polars shares it, and planned once, in a file with no kept
-  frame above what is run.* The plans come from one call of `plans`, so Polars sees the shared
+  frame above what is run.* The plans come from one call of `planned`, so Polars sees the shared
   parts, and the collect is one call. The test counts the rows that pass through a block, and the
   calls of its `plan`. Polars caches only the topmost shared part, so writers at three depths below
-  one step compute the step twice; a kept frame on the step computes it once. Kept frames
-  plan each node twice ("Kept frames first").
+  one step compute the step twice; a kept frame on the step computes it once. Kept frames plan each
+  node twice ("Kept frames first").
   #example("run/run.rs", "a_part_that_several_frames_share_is_computed_once_and_planned_once")
 - *`write` is called once, with all its rows, also when there are none,* and never when the data
   above it failed. The test counts the calls.
@@ -391,12 +388,13 @@ that can be known is known:
 
 === Kept frames first
 
-A kept frame is a frame the file names in `keep`, and the model of kept frames and stops is
-stated once, in @core, "Kept frames". The run keeps nothing by itself: it asks the pipeline for
-the `levels` of the kept frames above the frames wanted and the writers' frames, below the kept
-rows it was given. Each level is collected by `checked`, as `collect` collects its frames:
-planned with `plans_with` on the rows kept so far, one streaming collect, and the check of the columns; its rows are then kept. The
-last collect is the run as before, planned with `plans_with` on every kept frame.
+A kept frame is a frame the file names in `keep`, and the model of kept frames and stops is stated
+once, in @core, "Kept frames". The run keeps nothing by itself: it asks the pipeline for the
+`levels` of the kept frames above the frames of the writers, or above those a collect is asked for,
+below the kept rows it was given. Each level is collected by `checked`, as `collect` collects its
+frames: planned with `plans_with` on the rows kept so far, one streaming collect, and the check of
+the columns; its rows are then kept. The last collect is the run as before, planned with
+`plans_with` on every kept frame.
 
 #snip("../polaroid_run/src/run/kept.rs", item("kept"))
 
@@ -413,8 +411,8 @@ again, so a file changed during the run can be read as it is then.
 - *Kept frames are collected level by level, each once; two kept frames of one level are one
   collect,* and a frame a writer reads directly is written from its rows.
   #example("run/run/kept.rs", "three_kept_frames_in_a_chain_are_collected_in_three_levels_each_once", "two_kept_frames_in_one_level_are_collected_together", "a_kept_frame_that_a_writer_reads_directly_is_written_from_its_rows")
-- *A kept frame above no writer and no frame wanted is not collected,* and a file with no kept
-  frame above them runs in one collect, exactly as before.
+- *A kept frame above no writer is not collected,* nor by `collect` one above no frame asked, and a
+  file with no kept frame above them runs in one collect, exactly as before.
   #example("run/run/kept.rs", "a_kept_frame_above_no_writer_is_not_collected")
 - *`collect` collects the kept frames above its frames first, as a run does,* so a kept frame that
   two frames asked read is computed once.

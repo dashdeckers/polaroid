@@ -1,7 +1,7 @@
 //! `locate`: after a failed run, the first node that fails alone, or nothing; from kept rows.
 
 use polaroid_core::{Pipeline, Stage};
-use polaroid_run::{locate, run};
+use polaroid_run::{collect, locate, run};
 use polars::prelude::col;
 use serde_json::{Value, json};
 
@@ -10,7 +10,7 @@ use crate::blocks::seen;
 
 #[test]
 fn locate_names_the_first_node_that_fails_alone() -> Result {
-    let (scratch, output) = place()?;
+    let (scratch, _) = place()?;
     let missing = scratch
         .0
         .join("missing.csv");
@@ -32,7 +32,7 @@ fn locate_names_the_first_node_that_fails_alone() -> Result {
         ),
     ]))?;
     let (asked, writers) = ([frame("keep/frame")?], ["save".into()]);
-    let failed = run(&pipeline, &asked, &writers, &output).err();
+    let failed = collect(&pipeline, &asked).err();
     assert_eq!(failed.and_then(|fault| fault.node), None);
     let found = locate(&pipeline, &asked, &writers).ok_or("no node was found")?;
     assert_eq!((found.node, found.stage), (Some("file".into()), Stage::Run));
@@ -59,7 +59,7 @@ fn locate_returns_nothing_when_no_node_fails_alone() -> Result {
         ),
     ]))?;
     let writers = ["neg".into()];
-    let failed = run(&pipeline, &[], &writers, &output).err();
+    let failed = run(&pipeline, &writers, &output).err();
     assert_eq!(failed.and_then(|fault| fault.node), Some("neg".into()));
     assert_eq!(locate(&pipeline, &[], &writers), None);
     Ok(())

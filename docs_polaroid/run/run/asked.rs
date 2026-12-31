@@ -2,7 +2,7 @@
 
 use std::fs::File;
 
-use polaroid_run::{collect, run};
+use polaroid_run::collect;
 use serde_json::json;
 
 use crate::{
@@ -66,13 +66,12 @@ fn a_writer_that_writes_nothing_here_or_is_asked_twice_is_a_fault_of_that_node()
 
 #[test]
 fn a_frame_asked_twice_comes_back_twice() -> Result {
-    let (_scratch, output) = place()?;
     let pipeline = checked(json!([rows("rows", &[1, 2])]))?;
     let asked = [
         frame("rows/frame")?,
         frame("rows/frame")?,
     ];
-    let frames = run(&pipeline, &asked, &[], &output)?;
+    let frames = collect(&pipeline, &asked)?;
     let got: Vec<Vec<i64>> = frames
         .iter()
         .map(numbers)

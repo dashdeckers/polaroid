@@ -2,12 +2,12 @@
 
 use std::collections::HashMap;
 
-use polaroid_core::{Pipeline, caught};
+use polaroid_core::{NodeId, Pipeline, caught};
 use polaroid_run::{collect_with, run, run_with};
 use polars::prelude::*;
 use serde_json::json;
 
-use crate::{Result, checked, frame, node, place, rows};
+use crate::{Result, checked, frame, node, place, rows, text};
 
 /// Returns true for a seeded half of the rows.
 fn is_train() -> Expr {
@@ -17,7 +17,7 @@ fn is_train() -> Expr {
         .lt(lit(0.5) * len().cast(DataType::Float64))
 }
 
-/// Returns the numbers 1 to 10 split in two halves, and a sink of the kept half.
+/// Returns the numbers 1 to 10 split in two halves, a writer of each, and a sink of the kept half.
 fn split_saved() -> Result<Pipeline> {
     let numbers: Vec<i64> = (1..=10).collect();
     let half = serde_json::to_value(is_train())?;
@@ -35,6 +35,18 @@ fn split_saved() -> Result<Pipeline> {
             json!(["split/kept"]),
             json!({ "path": "kept.csv" })
         ),
+        node(
+            "low",
+            "write_csv",
+            json!(["split/dropped"]),
+            json!({ "path": "low.csv" })
+        ),
+        node(
+            "high",
+            "write_csv",
+            json!(["split/kept"]),
+            json!({ "path": "high.csv" })
+        ),
     ]))
 }
 
@@ -42,13 +54,12 @@ fn split_saved() -> Result<Pipeline> {
 fn polars_panics_while_it_plans_a_split_read_three_times_and_the_run_collects_again() -> Result {
     let (_scratch, output) = place()?;
     let pipeline = split_saved()?;
-    let (dropped, kept) = (frame("split/dropped")?, frame("split/kept")?);
     // the dropped rows, the kept rows, and the kept rows again for the sink
     let plans: Vec<DslPlan> = pipeline
         .plans(&[
-            dropped.clone(),
-            kept.clone(),
-            kept.clone(),
+            frame("low/frame")?,
+            frame("high/frame")?,
+            frame("save/frame")?,
         ])
         .into_iter()
         .map(|plan| plan.map(|plan| plan.logical_plan))
@@ -63,12 +74,26 @@ fn polars_panics_while_it_plans_a_split_read_three_times_and_the_run_collects_ag
         why.as_deref(),
         Some("internal error: entered unreachable code")
     );
-    let frames = run(&pipeline, &[dropped, kept], &["save".into()], &output)?;
-    let heights: Vec<usize> = frames
-        .iter()
-        .map(DataFrame::height)
-        .collect();
-    assert_eq!(heights, [5, 5]);
+    run(
+        &pipeline,
+        &[
+            "low".into(),
+            "high".into(),
+            "save".into(),
+        ],
+        &output,
+    )?;
+    for name in [
+        "low.csv", "high.csv", "kept.csv",
+    ] {
+        let rows = text(
+            &output
+                .directory()
+                .join(name),
+        )
+        .ok_or("the file is written")?;
+        assert_eq!(rows.lines().count(), 6, "{name}");
+    }
     Ok(())
 }
 
@@ -76,20 +101,21 @@ fn polars_panics_while_it_plans_a_split_read_three_times_and_the_run_collects_ag
 fn a_collect_that_polars_ran_without_sharing_says_so_and_an_ordinary_one_does_not() -> Result {
     let (_scratch, output) = place()?;
     let pipeline = split_saved()?;
-    let (dropped, kept) = (frame("split/dropped")?, frame("split/kept")?);
-    let ran = |frames: &[_]| {
+    let ran = |writers: &[NodeId]| {
         run_with(
             &pipeline,
-            frames,
-            &["save".into()],
+            writers,
             &output,
             &HashMap::new(),
             |_, _, _, _| (),
         )
-        .map(|(_, unshared)| unshared)
     };
-    assert!(ran(&[dropped, kept])?);
-    assert!(!ran(&[])?);
+    assert!(ran(&[
+        "low".into(),
+        "high".into(),
+        "save".into()
+    ])?);
+    assert!(!ran(&["save".into()])?);
     Ok(())
 }
 

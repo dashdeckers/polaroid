@@ -3,13 +3,13 @@
 use std::path::Path;
 
 use polaroid_core::NodeId;
-use polaroid_run::{Output, run};
+use polaroid_run::{Output, collect, run};
 use serde_json::json;
 
 use super::{Result, checked, checked_in, frame, node, numbers, place, put, rows, text};
 use crate::core_tests::blocks::Scratch;
 
-/// Returns the fault of a run in which `file` reads `source`, `plain` or as a glob, and two write.
+/// Returns the fault of a run where `file` reads `source`, `plain` or as a glob, and three write.
 fn reading(
     source: &Path,
     plain: bool,
@@ -39,12 +39,26 @@ fn reading(
             json!([]),
             json!({ "path": source, "plain": plain })
         ),
+        node(
+            "load",
+            "noted",
+            json!(["file/frame"]),
+            json!({ "path": "read.csv", "name": "read" })
+        ),
     ]);
     let pipeline = checked_in(json!({ "nodes": nodes }), directory)?;
-    let writers = ["save".into(), "each".into()];
-    let ran = run(&pipeline, &[frame("file/frame")?], &writers, output);
-    Ok(ran
-        .err()
+    // a file the check refuses is not run
+    let found = pipeline
+        .faults()
+        .next()
+        .cloned();
+    let writers = [
+        "save".into(),
+        "each".into(),
+        "load".into(),
+    ];
+    Ok(found
+        .or_else(|| run(&pipeline, &writers, output).err())
         .map(|fault| (fault.node, fault.why)))
 }
 
@@ -130,7 +144,7 @@ fn a_glob_that_matches_a_target_is_refused_and_one_that_does_not_is_fine() -> Re
         json!([]),
         json!({ "path": elsewhere })
     )]))?;
-    let frames = run(&pipeline, &[frame("file/frame")?], &[], &output)?;
+    let frames = collect(&pipeline, &[frame("file/frame")?])?;
     let read: Vec<Vec<i64>> = frames
         .iter()
         .map(numbers)

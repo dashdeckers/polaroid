@@ -123,8 +123,8 @@ fn ran(
             ));
         }
     };
-    let ran = polaroid_run::run_with(pipeline, &[], writers, &output, &HashMap::new(), level);
-    if let Ok((_, true)) = ran {
+    let ran = polaroid_run::run_with(pipeline, writers, &output, &HashMap::new(), level);
+    if let Ok(true) = ran {
         log.line(&format!(
             "Polars could not plan the shared parts of the last collect {UNSHARED}"
         ));

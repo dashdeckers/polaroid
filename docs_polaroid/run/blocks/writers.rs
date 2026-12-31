@@ -84,7 +84,7 @@ impl Write for Reruns {
     ) -> Result<(), Refusal> {
         let refused = |fault: Fault| Refusal::of(fault.why);
         let output = Output::open(Path::new(&self.output), Path::new(&self.pipeline));
-        run(&Pipeline::default(), &[], &[], &output.map_err(refused)?).map_err(refused)?;
+        run(&Pipeline::default(), &[], &output.map_err(refused)?).map_err(refused)?;
         Ok(())
     }
 }

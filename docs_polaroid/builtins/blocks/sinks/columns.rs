@@ -3,12 +3,12 @@
 use std::fs;
 use std::path::Path;
 
-use polaroid_core::{Fault, FrameId, Pipeline, Stage};
+use polaroid_core::{Fault, Pipeline, Stage};
 use polaroid_run::{Output, run};
 use polars::prelude::*;
 use serde_json::{Value, json};
 
-use crate::blocks::files::place;
+use crate::blocks::files::{args, place};
 use crate::pipelines::checked_in;
 use crate::{Result, checked, node};
 
@@ -55,19 +55,12 @@ fn changed(
     Ok(pipeline)
 }
 
-/// Runs `pipeline` into `output` with `frames` asked, and returns what the fault says.
+/// Runs `write` of `pipeline` into `output`, and returns what the fault says.
 fn refused(
     pipeline: &Pipeline,
-    frames: &[&str],
     output: &Output,
-) -> Result<Option<(Option<String>, Stage, String)>> {
-    let frames = frames
-        .iter()
-        .map(|&frame| FrameId::try_from(frame.to_owned()))
-        .collect::<std::result::Result<Vec<_>, _>>()?;
-    Ok(said(
-        run(pipeline, &frames, &["write".into()], output).err(),
-    ))
+) -> Option<(Option<String>, Stage, String)> {
+    said(run(pipeline, &["write".into()], output).err())
 }
 
 #[test]
@@ -107,7 +100,7 @@ fn a_sink_of_a_changed_source_is_refused_before_anything_is_written_also_when_no
     let before = files(output.directory())?;
     let why = "the run gave the columns n: str, m: str, and the check found n: str".to_owned();
     assert_eq!(
-        refused(&pipeline, &[], &output)?,
+        refused(&pipeline, &output),
         Some((Some("write".to_owned()), Stage::Columns, why))
     );
     assert_eq!(files(output.directory())?, before);
@@ -127,30 +120,23 @@ fn a_collected_frame_of_a_changed_source_is_refused_before_anything_is_written()
                 json!({ "path": "source.csv" })
             ),
             node(
-                "rows",
-                "table",
-                json!([]),
-                json!({ "rows": { "n": [1, 2] } })
-            ),
-            node(
                 "write",
-                "write_csv",
-                json!(["rows/frame"]),
-                json!({ "path": "rows.csv" })
+                "write_files",
+                json!(["source/frame"]),
+                args(col("n"), col("n"))?
             ),
         ]),
     )?;
-    fs::write(
-        output
-            .directory()
-            .join("rows.csv"),
-        "old",
-    )?;
+    let old = output
+        .directory()
+        .join("files");
+    fs::create_dir(&old)?;
+    fs::write(old.join("1.txt"), "old")?;
     let before = files(output.directory())?;
     let why = "the run gave the columns n: str, m: str, and the check found n: str".to_owned();
     assert_eq!(
-        refused(&pipeline, &["source/frame"], &output)?,
-        Some((Some("source".to_owned()), Stage::Columns, why))
+        refused(&pipeline, &output),
+        Some((Some("write".to_owned()), Stage::Columns, why))
     );
     assert_eq!(files(output.directory())?, before);
     Ok(())
@@ -180,7 +166,7 @@ fn polars_refuses_at_the_parquet_sink_a_list_divided_into_another_type_than_plan
             json!({ "path": "half.parquet" })
         ),
     ]))?;
-    let said = refused(&pipeline, &[], &output)?;
+    let said = refused(&pipeline, &output);
     let (node, stage, why) = said.ok_or("the run is refused")?;
     assert_eq!((node, stage), (None, Stage::Run));
     assert!(
