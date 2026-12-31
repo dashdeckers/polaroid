@@ -13,6 +13,7 @@ use super::selectors::selector;
 #[derive(Deserialize, JsonSchema)]
 pub struct Rename {
     /// The new name of each column, by its old name.
+    #[serde(default)]
     #[schemars(extend("x-form" = { "reads": "frame" }))]
     pub mapping: BTreeMap<String, String>,
     /// Refuses a name the frame lacks, on if left out; off, such a name is passed over.
@@ -24,6 +25,7 @@ pub struct Rename {
 #[derive(Deserialize, JsonSchema)]
 pub struct Drop {
     /// The columns to remove, each a column or a selector.
+    #[serde(default)]
     pub columns: Vec<Expr>,
     /// Refuses a name the frame lacks, on if left out; off, such a name is passed over.
     #[serde(default = "strict")]

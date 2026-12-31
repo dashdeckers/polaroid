@@ -94,7 +94,7 @@ not with their data. The list is the file's own, or that of a group (@gui-group)
   that waits for a wire is not wrong, and its card says what it waits for.
   #snip("../polaroid_gui/src/shown/stands.rs", item("stands"))
   #example("gui/shown.rs", "a_card_is_checked_or_faulty_as_its_node_was_found_and_one_that_waits_is_neither")
-- *A node whose arg has no value yet has no ring and says which:* "\`exprs\` needs a value". What is
+- *A node whose arg has no value yet has no ring and says which:* "\`k\` needs a value". What is
   still to fill in is no mistake. The check calls it a fault all the same, so a Run writes nothing
   and what reads the node is faulty.
   #example("gui/shown.rs", "a_node_whose_arg_has_no_value_yet_has_no_ring_and_says_which")

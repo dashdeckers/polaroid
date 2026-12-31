@@ -11,6 +11,7 @@ use crate::Filled;
 #[derive(Deserialize, JsonSchema)]
 pub struct Sort {
     /// The keys, each a column or an expression; with none, the frame is handed on unchanged.
+    #[serde(default)]
     pub by: Vec<Expr>,
     /// Polars' options: `descending` and `nulls_last`, one for each key or one for all.
     #[serde(default)]

@@ -54,6 +54,14 @@ of them at once.*
   the rows passes the check and fails at the run.* A `table` reads no file at all, and checks as
   every other fixture does.
 
+*A block whose lists may all be empty checks before any is filled.* `with_columns`, `select`,
+`filter`, `group_by`, `sort`, `rename` and `drop` read a list or a map left out as an empty one, so
+a card of one that was just added and wired is sound. An arg with no such meaning, as the `rows` of
+a `table`, the `on` of a `pivot` or the keys of a `join`, is a fault until it is given. So are the
+`aggs` of `rolling` and `group_by_dynamic`, though they may be empty: both blocks need other args
+anyway.
+#example("builtins/blocks.rs", "a_block_whose_lists_may_all_be_empty_checks_before_any_is_filled")
+
 *Each block that makes a frame comes with a fixture,* a small pipeline in which it works, and a
 block added without one fails a test that names it. A fixture's block is that of its last node.
 A `note` makes no frame, so it has none.
@@ -80,26 +88,27 @@ A `note` makes no frame, so it has none.
       `sheet_name`: the first sheet if left out; `header_row`: counted from 0, the first row with
       a value if left out; `schema_overrides`: a type for each column named],
     [`table`], [none], [`frame`], [`rows`: a list of rows, or an object of columns],
-    [`with_columns`], [`frame`], [`frame`], [`exprs`: expressions],
-    [`select`], [`frame`], [`frame`], [`exprs`: expressions],
-    [`filter`], [`frame`], [`frame`], [`predicates`: expressions],
-    [`group_by`], [`frame`], [`frame`], [`by`, `aggs`: expressions; `maintain_order`: a flag, off
-      if left out],
+    [`with_columns`], [`frame`], [`frame`], [`exprs`: expressions, none if left out],
+    [`select`], [`frame`], [`frame`], [`exprs`: expressions, none if left out],
+    [`filter`], [`frame`], [`frame`], [`predicates`: expressions, none if left out],
+    [`group_by`], [`frame`], [`frame`], [`by`, `aggs`: expressions, none if left out;
+      `maintain_order`: a flag, off if left out],
     [`join`], [`left`, `right`], [`frame`], [`left_on`, `right_on`: expressions; `options`: Polars'
       `JoinArgs`],
     [`concat`], [`top`, `bottom`], [`frame`], [`options`: Polars' `UnionArgs`],
     [`concat_horizontal`], [`left`, `right`], [`frame`], [`options`: Polars' `HConcatOptions`],
-    [`sort`], [`frame`], [`frame`], [`by`: expressions; `options`: Polars' `SortMultipleOptions`],
+    [`sort`], [`frame`], [`frame`], [`by`: expressions, none if left out; `options`: Polars'
+      `SortMultipleOptions`],
     [`top_k`, `bottom_k`], [`frame`], [`frame`], [`k`: a count; `by`: expressions; `options`:
       Polars' `SortMultipleOptions`],
     [`unique`], [`frame`], [`frame`], [`options`: Polars' `DistinctOptionsDSL`],
     [`limit`, `tail`], [`frame`], [`frame`], [`n`: a count, 5 if left out],
     [`slice`], [`frame`], [`frame`], [`offset`: a whole number; `length`: a count, every row left
       if left out],
-    [`rename`], [`frame`], [`frame`], [`mapping`: a new name by each old one; `strict`: a flag,
-      on if left out],
-    [`drop`], [`frame`], [`frame`], [`columns`: columns and selectors; `strict`: a flag, on if
-      left out],
+    [`rename`], [`frame`], [`frame`], [`mapping`: a new name by each old one, none if left out;
+      `strict`: a flag, on if left out],
+    [`drop`], [`frame`], [`frame`], [`columns`: columns and selectors, none if left out;
+      `strict`: a flag, on if left out],
     [`drop_nulls`], [`frame`], [`frame`], [`subset`: columns and selectors, every column if left
       out],
     [`with_row_index`], [`frame`], [`frame`], [`name`: `index` if left out; `offset`: a count, 0

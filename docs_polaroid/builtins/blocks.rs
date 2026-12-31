@@ -118,6 +118,37 @@ fn a_file_of_the_four_expression_blocks_checks_and_plans() -> Result {
 }
 
 #[test]
+fn a_block_whose_lists_may_all_be_empty_checks_before_any_is_filled() -> Result {
+    let rows = node(
+        "rows",
+        "rows",
+        json!([]),
+        json!({ "columns": { "n": [1, 2] } }),
+    );
+    let blocks = [
+        "with_columns",
+        "select",
+        "filter",
+        "group_by",
+        "sort",
+        "rename",
+        "drop",
+    ];
+    for block in blocks {
+        let added = node("added", block, json!(["rows/frame"]), json!({}));
+        let pipeline = checked(json!([rows, added]))?;
+        assert_eq!(
+            pipeline
+                .faults()
+                .next(),
+            None,
+            "{block}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
 fn a_column_that_is_not_there_is_a_fault_of_the_node_at_stage_columns() -> Result {
     let keep = json!({ "predicates": [{ "Column": "nope" }] });
     let pipeline = checked(json!([

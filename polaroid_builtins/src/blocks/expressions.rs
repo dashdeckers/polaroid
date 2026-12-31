@@ -9,6 +9,7 @@ use serde::Deserialize;
 #[derive(Deserialize, JsonSchema)]
 pub struct WithColumns {
     /// The columns to add, each named after the first column it reads, or as its alias says.
+    #[serde(default)]
     pub exprs: Vec<Expr>,
 }
 
@@ -16,6 +17,7 @@ pub struct WithColumns {
 #[derive(Deserialize, JsonSchema)]
 pub struct Select {
     /// The columns to keep or make, each named after the first column it reads, or its alias.
+    #[serde(default)]
     pub exprs: Vec<Expr>,
 }
 
@@ -23,6 +25,7 @@ pub struct Select {
 #[derive(Deserialize, JsonSchema)]
 pub struct Filter {
     /// Expressions that are true or false for each row; a row where one is null is dropped.
+    #[serde(default)]
     pub predicates: Vec<Expr>,
 }
 
@@ -30,8 +33,10 @@ pub struct Filter {
 #[derive(Deserialize, JsonSchema)]
 pub struct GroupBy {
     /// The keys: rows with the same values in all of them are a group; with none, all rows are.
+    #[serde(default)]
     pub by: Vec<Expr>,
     /// A column each, such as a sum; one that does not aggregate makes a list of the values.
+    #[serde(default)]
     pub aggs: Vec<Expr>,
     /// Keeps the groups in the order they first appear, which is slower.
     #[serde(default)]
