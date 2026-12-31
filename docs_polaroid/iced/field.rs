@@ -759,6 +759,39 @@ fn a_pick_that_is_typed_in_offers_what_has_every_word_typed_and_enter_and_tab_ta
 }
 
 #[test]
+fn a_pick_that_is_opened_marks_what_it_holds_and_with_something_typed_the_nearest() -> Result {
+    // with a letter typed that all three have, the nearest of them is marked
+    for (key, typed, taken) in [
+        (Named::Enter, "", "str.to_uppercase"),
+        (Named::Tab, "", "str.to_uppercase"),
+        (Named::Enter, "a", "alias"),
+    ] {
+        let held = OFFERED[2];
+        let pick = typed_pick("+", Some(&held), &OFFERED[..], Message::Picked);
+        let mut simulator = simulator(row![pick]);
+        simulator.click(held)?;
+        simulator.typewrite(typed);
+        simulator.tap_key(key);
+        let told: Vec<Message> = simulator
+            .into_messages()
+            .collect();
+        assert_eq!(told, [Message::Picked(taken)]);
+    }
+    // a name far down the list is in sight, and the first is not
+    let held = "n40".to_owned();
+    let pick = typed_pick("+", Some(&held), sixty(), |_| Message::Left);
+    let mut simulator = simulator(row![pick]);
+    simulator.click("n40")?;
+    simulator.find("n39")?;
+    assert!(
+        simulator
+            .find("n0")
+            .is_err()
+    );
+    Ok(())
+}
+
+#[test]
 fn what_is_typed_and_reads_as_something_of_its_own_is_offered_alone_as_it_will_be_written_and_told_at_enter()
 -> Result {
     let pick = typed_pick("+", None, &OFFERED[..], Message::Picked).reads(|typed| {

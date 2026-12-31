@@ -371,7 +371,12 @@ where
                 .iter()
                 .map(T::to_string);
             state.lines = read.unwrap_or_else(|| names.collect());
-            (state.marked, state.first) = (0, 0);
+            // what it holds is marked while nothing is typed, so Enter takes no other
+            let held = state
+                .lines
+                .iter()
+                .position(|line| typed.is_empty() && *line == self.held);
+            (state.marked, state.first) = (held.unwrap_or(0), 0);
             shell.invalidate_layout();
             shell.request_redraw();
         }

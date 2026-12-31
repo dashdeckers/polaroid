@@ -426,7 +426,8 @@ fn the_pick_of_a_call_puts_another_method_in_its_place_on_what_it_was_called_on(
     let mut editor = over()?;
     after(&mut editor, |simulator| {
         simulator.click("gt")?;
-        simulator.click("add")?;
+        simulator.typewrite("add");
+        simulator.tap_key(Named::Enter);
         Ok(())
     })?;
     // the new call keeps the argument that both take
