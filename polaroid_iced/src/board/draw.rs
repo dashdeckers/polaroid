@@ -70,7 +70,7 @@ where
                     // the text of a layer is over all its shapes, so each card is one
                     renderer.with_layer(seen, |renderer| {
                         let card = &built.card;
-                        if card.is_selected || state.joins(&card.key) {
+                        if card.is_selected {
                             halo(renderer, scheme, layout.bounds(), onto);
                         }
                         built

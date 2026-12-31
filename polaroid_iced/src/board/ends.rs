@@ -68,20 +68,13 @@ where
         hit: Option<Hit>,
         shell: &mut Shell<'_, Message>,
     ) {
-        let stack = state
-            .stack
-            .take()
-            .filter(|stack| stack.is_armed);
         let told = match (state.gesture.take(), self.on(hit)) {
-            // let go on a card it rested on and stacks with, a card is stacked and not moved
             (
                 Some(Gesture::Drag {
                     key, by: Some(by), ..
                 }),
                 _,
-            ) => stack
-                .and_then(|stack| (self.tells)(Told::Stacked(key.clone(), stack.on)))
-                .or_else(|| (self.tells)(Told::Moved(key, by))),
+            ) => (self.tells)(Told::Moved(key, by)),
             (Some(Gesture::Resize { key, size, .. }), _) => {
                 // the card is laid out as it is given once more
                 shell.invalidate_layout_with(shell::Diff::Skip);

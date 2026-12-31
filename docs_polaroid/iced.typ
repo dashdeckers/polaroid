@@ -249,16 +249,6 @@ the board tells the keys of all that are selected after a gesture changed them.
   menu of the board; what it holds may take the press for itself.
   #example("iced/select.rs", "a_right_press_on_the_background_or_on_a_selected_card_tells_where_to_open_a_menu")
 
-=== A card dropped on another
-
-- *A card let go on one it rested on and stacks with is stacked, and else it is moved.* The
-  window says of two cards whether they stack, by giving a message for the two or none. The
-  dragged card has to lie with half of itself, or of the other if that is smaller, on a card it
-  stacks with for 400 ms; then a halo shows around that card, and a release there tells the
-  window's message in place of the move.
-  #snip("../polaroid_iced/src/board/rest.rs", item("under"))
-  #example("iced/stack.rs", "a_card_let_go_on_one_it_rested_on_and_stacks_with_is_stacked_and_else_it_is_moved")
-
 == The menu <iced-menu>
 
 #snip("../polaroid_iced/src/menu.rs", item("Item"), item("menu"), item("Menu"), item("State"))

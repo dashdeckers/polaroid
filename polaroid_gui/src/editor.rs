@@ -316,7 +316,6 @@ impl Editor {
                     deeds.extend(self.run());
                 }
             }
-            Message::Stack(key, on) => self.stack(key, on),
             Message::Card(key, card::Message::Raise) => self.next(key),
             Message::Card(key, card::Message::Spread) => self.spread(key),
             Message::Card(key, card::Message::Gallery(message)) => {

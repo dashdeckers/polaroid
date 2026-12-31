@@ -19,7 +19,6 @@ mod scrub;
 mod select;
 mod sign;
 mod split;
-mod stack;
 mod switch;
 mod table;
 mod target;

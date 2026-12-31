@@ -7,7 +7,6 @@ use std::hash::Hash;
 use iced::advanced::mouse;
 use iced::advanced::widget::Tree;
 use iced::keyboard::Modifiers;
-use iced::time::Instant;
 use iced::widget::canvas::Cache;
 use iced::{Color, Point, Rectangle, Size, Transformation, Vector};
 
@@ -22,7 +21,6 @@ pub(super) struct State<Key> {
     /// The place in the order of the card on top, which the next one raised goes over.
     pub top: u64,
     pub gesture: Option<Gesture<Key>>,
-    pub stack: Option<Stack<Key>>,
     /// The last press of the left button, by which the next is told to be a second in a row.
     pub click: Option<mouse::Click>,
     /// The card of several selected that was pressed last, and where: let go there, it is
@@ -42,13 +40,6 @@ pub(super) struct Slot {
     pub at: usize,
     pub z: u64,
     pub tree: Option<Tree>,
-}
-
-/// The card that a dragged one lies on and stacks with: armed at a time, which a frame gives.
-pub(super) struct Stack<Key> {
-    pub on: Key,
-    pub until: Option<Instant>,
-    pub is_armed: bool,
 }
 
 /// What a press that no card took has begun.
@@ -83,7 +74,6 @@ impl<Key> Default for State<Key> {
             shown: Vec::new(),
             top: 0,
             gesture: None,
-            stack: None,
             click: None,
             picked: None,
             ends: Vec::new(),
@@ -104,16 +94,6 @@ impl<Key: Eq + Hash> State<Key> {
             Some(Gesture::Pan { by: Some(by), .. }) => view.panned(by),
             _ => view,
         }
-    }
-
-    /// Returns whether the dragged card has lain long enough on the card of `key` to stack with it.
-    pub fn joins(
-        &self,
-        key: &Key,
-    ) -> bool {
-        self.stack
-            .as_ref()
-            .is_some_and(|stack| stack.is_armed && stack.on == *key)
     }
 
     /// Returns the card of `key` among `cards`, the ones the board is given.

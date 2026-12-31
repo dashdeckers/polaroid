@@ -88,54 +88,6 @@ impl Editor {
         }
     }
 
-    /// Lays the card `key`, and the cards stacked with it, on the card `on`: each takes its
-    /// place, its size and whether it is open, and `key` is the one on top.
-    pub(super) fn stack(
-        &mut self,
-        key: Key,
-        on: Key,
-    ) {
-        let nodes = self
-            .chosen
-            .canvas
-            .nodes(&self.document, self.told.known());
-        let cards = &self.shown.cards;
-        let ui = cards
-            .get(&on)
-            .zip(nodes)
-            .and_then(|(on, (_, nodes))| {
-                Some(
-                    &nodes
-                        .get(on.spot.at)?
-                        .ui,
-                )
-            });
-        let (Some(card), Some(ui)) = (cards.get(&key), ui) else {
-            return;
-        };
-        let lies = |at: &str| {
-            ui.pointer(at.strip_prefix("/ui")?)
-                .cloned()
-        };
-        let edit = Edit::All(
-            SHARED
-                .map(|at| card.put(at, lies(at)))
-                .into(),
-        );
-        self.edit(&edit);
-        self.raise(key);
-    }
-
-    /// Brings the card `key` to the top of its stack.
-    fn raise(
-        &mut self,
-        key: Key,
-    ) {
-        let raised = &mut self.chosen.raised;
-        raised.retain(|raised| *raised != key);
-        raised.push(key);
-    }
-
     /// Brings the card under `key`, which is on top of its stack, to the top.
     pub(super) fn next(
         &mut self,
@@ -147,7 +99,9 @@ impl Editor {
             .get(&shown.base(key));
         let next = stack.and_then(|stack| stack.get(1));
         if let Some(next) = next.copied() {
-            self.raise(next);
+            let raised = &mut self.chosen.raised;
+            raised.retain(|raised| *raised != next);
+            raised.push(next);
         }
     }
 

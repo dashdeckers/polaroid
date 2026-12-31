@@ -182,12 +182,6 @@ pub fn view<'a>(
                 }
             }
             Told::Wired(wire) => Message::Edit(wired(shown, &wire).unwrap_or_else(nothing)),
-            // two cards stack where they are of one kind, which a note is not
-            Told::Stacked(lies, on) => {
-                let (key, on) = (on_top(lies.key()?)?, on_top(on.key()?)?);
-                let is_alike = key.1.kind.is_some() && key.1.kind == on.1.kind;
-                is_alike.then_some(Message::Stack(key.0, on.0))?
-            }
             Told::Unwired(key, input) => of(key, &|card| card.wire(input, None)),
             // nothing is added to a plugin's group: its menu has the commands of the selected alone
             Told::Menu(at) => {

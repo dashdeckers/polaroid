@@ -91,12 +91,11 @@ pub mod extent {
     pub const XXL: f32 = 480.0;
 }
 
-/// How long things take: a slide, and the rest before a dragged card stacks.
+/// How long things take: a slide.
 pub mod motion {
     use std::time::Duration;
 
     pub const SHORT: Duration = Duration::from_millis(200);
-    pub const MEDIUM: Duration = Duration::from_millis(400);
 }
 
 /// How far a press is dragged before it is a drag.

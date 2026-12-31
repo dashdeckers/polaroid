@@ -1,14 +1,14 @@
-//! The gestures of a board: what it makes of a press, a move, the wheel or a frame no card took.
+//! The gestures of a board: what it makes of a press, a move or the wheel no card took.
 
 use std::hash::Hash;
 
 use iced::advanced::widget::Tree;
 use iced::advanced::{Shell, mouse, shell};
 use iced::mouse::ScrollDelta;
-use iced::{Event, Point, Rectangle, Vector, window};
+use iced::{Event, Point, Rectangle, Vector};
 
 use super::card::{Card, Hit, Port, Spot};
-use super::state::{Gesture, Stack, State};
+use super::state::{Gesture, State};
 use super::{Board, Told};
 use crate::theme::DRAG;
 use crate::theme::board::PAGE;
@@ -99,9 +99,6 @@ where
                 self.tell(shell, Told::Viewed(turned));
                 shell.capture_event();
             }
-            (Event::Window(window::Event::RedrawRequested(now)), _) => {
-                return self.frame(state, *now, shell);
-            }
             _ => return,
         }
         if self.is_stale(state, bounds.size()) {
@@ -119,29 +116,12 @@ where
         zoom: f32,
     ) {
         match &mut state.gesture {
-            Some(Gesture::Drag {
-                key, pressed, by, ..
-            }) => {
+            Some(Gesture::Drag { pressed, by, .. }) => {
                 // a click is as small on the screen however far out the view is
                 if by.is_none() && pressed.distance(at) * zoom < DRAG {
                     return;
                 }
                 *by = Some(at - *pressed);
-                let key = key.clone();
-                let on = self.under(state, &key);
-                // a card it comes to lie on arms a stack once it has lain there a while
-                if on.as_ref()
-                    != state
-                        .stack
-                        .as_ref()
-                        .map(|stack| &stack.on)
-                {
-                    state.stack = on.map(|on| Stack {
-                        on,
-                        until: None,
-                        is_armed: false,
-                    });
-                }
             }
             Some(Gesture::Resize { key, pressed, size }) => {
                 let card = state

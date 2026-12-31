@@ -54,7 +54,7 @@ where
             })
             | Event::Window(window::Event::Unfocused)
             | Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left)) => {
-                (state.gesture, state.stack, state.picked) = (None, None, None);
+                (state.gesture, state.picked) = (None, None);
                 self.string(state);
                 shell.request_redraw();
             }

@@ -1,12 +1,9 @@
 //! Stacks: cards of one block and args at the very same place, drawn and edited as one.
 
-use std::time::Duration;
-
 use polaroid_gui::{Command, Editor, Message};
-use polaroid_iced::theme::light;
 use serde_json::{Value, json};
 
-use crate::iced_tests::kit::{drag, frame, left, now, shot};
+use crate::iced_tests::kit::drag;
 use crate::{BAR, Result, after, dragged, limit, opened, rows};
 
 /// Returns where the tile at `nth` of a row lies, 200 apart.
@@ -62,25 +59,6 @@ fn ui<'a>(
         .collect()
 }
 
-/// Drags the tile at `from` of the row onto the one at `to`, rests it there, and lets it go.
-fn rest(
-    editor: &mut Editor,
-    from: usize,
-    to: usize,
-) -> Result {
-    after(editor, |window| {
-        drag(window, on(from), &[on(to)], false);
-        let start = now();
-        window.simulate([
-            frame(start),
-            frame(start + Duration::from_millis(500)),
-            left(false),
-        ]);
-        Ok(())
-    })?;
-    Ok(())
-}
-
 /// Tells `editor` each of `commands` of the stack at 1 of the row, which is pressed.
 fn tell(
     editor: &mut Editor,
@@ -93,34 +71,6 @@ fn tell(
     for command in commands {
         editor.update(Message::Command(*command));
     }
-    Ok(())
-}
-
-#[test]
-fn a_card_rested_on_one_of_its_kind_and_let_go_there_lies_on_it_as_a_stack_with_a_badge() -> Result
-{
-    let (mut editor, _) = opened(file(2))?;
-    assert_eq!(stacks(&editor), [[""; 0]; 0]);
-    rest(&mut editor, 2, 1)?;
-    assert_eq!(
-        ui(&editor, "x"),
-        [
-            &json!(20),
-            &json!(220),
-            &json!(220)
-        ]
-    );
-    assert_eq!(stacks(&editor), [["c", "b"]]);
-    after(&mut editor, |window| {
-        shot(window, &light(), "gui-stack")?;
-        window.find("2 cards")?;
-        window.find("c")?;
-        Ok(())
-    })?;
-    // a table is not of the kind of a limit, so it is moved there and no more
-    rest(&mut editor, 0, 1)?;
-    assert_eq!(ui(&editor, "x"), [&json!(220); 3]);
-    assert_eq!(stacks(&editor), [["c", "b"]]);
     Ok(())
 }
 

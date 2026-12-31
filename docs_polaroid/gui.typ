@@ -1948,7 +1948,7 @@ shown or on the way out of it.
 == Stacks <gui-stacks>
 
 #snip("../polaroid_gui/src/shown/stacks.rs", item("kinds"), item("stacks"))
-#snip("../polaroid_gui/src/editor/stack.rs", item("stacked"), item("stack"), item("spread"))
+#snip("../polaroid_gui/src/editor/stack.rs", item("stacked"), item("spread"))
 
 Cards of one block and the same args that lie at the very same place are a stack, found
 when `Shown` is made. A stack is one card to the board, known by the first of its cards as
@@ -1956,11 +1956,6 @@ the nodes stand, so what the board keeps of it stays while another card comes to
 shows the card on top, and the wires of all its cards end at it. A note stacks with nothing.
 Which card is on top is the window's own to know, with the canvas and the ticks, in `Chosen`.
 
-- *A card rested on one of its kind and let go there lies on it as a stack with a badge.*
-  The board asks whether the two stack while one is dragged (@iced), and the card takes the
-  place, the size and the open of the other, as do the cards stacked with it already. It is
-  the one on top. A card of another kind is moved there and no more.
-  #example("gui/stack.rs", "a_card_rested_on_one_of_its_kind_and_let_go_there_lies_on_it_as_a_stack_with_a_badge")
 - *A move, an open and an edit of the args go to every card of a stack,* as does a resize:
   every edit a person makes goes through `stacked`, which makes a put into the args, the
   place, the size or the open of a stacked card for each card of its stack, so no view knows

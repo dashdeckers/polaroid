@@ -10,9 +10,6 @@ use super::{Board, Card, View, Wire};
 pub enum Told<Key> {
     /// This card was dragged this far among the cards, and let go.
     Moved(Key, Vector),
-    /// The first card was let go on the second after it lay there a while. It is asked while the
-    /// card is dragged too: only two that a message is made of stack, and others are moved.
-    Stacked(Key, Key),
     /// The grip of this card was dragged and let go, which makes the card this size.
     Resized(Key, Size),
     /// This card was pressed twice in a row on what it holds, which then drags nothing.

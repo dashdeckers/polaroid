@@ -20,8 +20,6 @@ pub const SPECK: f32 = 1.5;
 pub const RING: (f32, f32) = (super::stroke::THICK, super::stroke::MEDIUM);
 /// How far the halo of a card reaches among the cards, and on the screen at the least.
 pub const HALO: (f32, f32) = (super::spacing::L, super::spacing::S);
-/// How much of the smaller of two cards lies on the other for the one dragged to stack with it.
-pub const OVERLAP: f32 = super::opacity::FADED;
 
 /// How far around a card each ring of a mark lies from the one within it.
 pub const MARK: f32 = 5.0;
