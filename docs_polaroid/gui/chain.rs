@@ -162,6 +162,23 @@ fn an_expression_is_a_line_for_each_call_from_what_it_starts_from_to_its_last() 
     Ok(())
 }
 
+#[test]
+fn the_calls_of_a_chain_stand_in_the_column_of_what_it_starts_from() -> Result {
+    let mut editor = chained(
+        col("n")
+            .abs()
+            .gt(lit(3)),
+    )?;
+    turned(&mut editor, "3")?;
+    let start = found(&editor, "pl.col")?.x;
+    let (abs, gt) = (found(&editor, "abs")?.x, found(&editor, "gt")?.x);
+    assert_eq!(abs, gt);
+    // the dot before a method is all that parts it from the start
+    assert!(abs - start < spacing::M);
+    assert!(found(&editor, "other=")?.x >= start + spacing::M);
+    Ok(())
+}
+
 /// Returns an editor on a filter laid open, which keeps the rows where `predicate` holds.
 fn filtered(predicate: Expr) -> Result<Editor> {
     let (open, beside) = laid();
@@ -784,7 +801,7 @@ fn an_item_that_is_no_single_value_has_no_grip_and_stands_in_its_brackets() -> R
 #[test]
 fn an_object_is_its_fields_after_their_names_one_step_in_under_its_own() -> Result {
     let mut editor = chained(col("n").ewm_mean(EWMOptions::default()))?;
-    // the sidebar has no room for the line, so the call starts laid out
+    turned(&mut editor, "options=…")?;
     let (name, field) = (found(&editor, "options=")?, found(&editor, "alpha=")?);
     assert!(name.x < field.x && name.y < field.y);
     after(&mut editor, |simulator| {
@@ -828,6 +845,7 @@ fn a_variant_is_the_pick_of_its_tag_before_what_it_holds_in_brackets() -> Result
         .ok_or("Polars has the method")?;
     let called = polaroid_chain::called(&written(col("n"))?, &"".into(), rolling);
     let mut editor = chained(serde_json::from_value(called)?)?;
+    turned(&mut editor, "…")?;
     let (name, tag, field) = (
         found(&editor, "fn_params=")?,
         found(&editor, "Quantile")?,
@@ -1076,7 +1094,7 @@ fn a_call_alone_on_the_line_of_an_argument_has_the_sign_and_is_laid_out_as_the_c
     let inner = found(&editor, "m")?;
     typed(
         &mut editor,
-        (inner.x - 39.0, inner.center_y() + 24.0),
+        (inner.x - 51.0, inner.center_y() + 24.0),
         "str.base64_en",
     )?;
     assert_eq!(

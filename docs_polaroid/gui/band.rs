@@ -22,7 +22,7 @@ fn an_argument_let_go_on_the_band_of_its_expression_becomes_a_hole_of_it() -> Re
     carried(
         &mut editor,
         (grip.0 - 16.0, grip.1),
-        (other.0 - 40.0, other.1),
+        (other.0 - 28.0, other.1),
     )?;
     let big = &editor
         .document()

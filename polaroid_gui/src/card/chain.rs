@@ -5,8 +5,8 @@ mod picks;
 mod state;
 mod value;
 
-use iced::widget::{Text, column, container, row, text};
-use iced::{Center, Element, Widget, padding};
+use iced::widget::{Text, column, row, text};
+use iced::{Center, Element, Widget};
 use polaroid_chain::{called, is_bare, literal_of, removed};
 use polaroid_core::names::{self, Kind};
 use polaroid_edit::{Edit, Place};
@@ -109,8 +109,7 @@ pub fn chain<'a>(
     let lines = chain
         .lines
         .iter()
-        .enumerate()
-        .map(|(nth, line)| {
+        .map(|line| {
             // a call leaves what it was called on, and what a chain starts from leaves nothing
             let remove = || {
                 let removed = removed(looks.chain.methods, expr, &line.at);
@@ -124,7 +123,7 @@ pub fn chain<'a>(
                     )
                 })
             };
-            let drawn = match &line.call {
+            match &line.call {
                 Some(call) => call::view(line, call, expr, place, looks, &remove),
                 None => row![
                     link(line, expr, place, looks),
@@ -133,18 +132,13 @@ pub fn chain<'a>(
                 .spacing(spacing::XXS)
                 .align_y(Center)
                 .boxed(),
-            };
-            let indent = spacing::M * nth.min(1) as f32;
-            container(drawn)
-                .padding(padding::left(indent))
-                .boxed()
+            }
         });
     let add = (!expr.is_null()).then(|| {
         row![
             code("."),
             picks::add(expr, place, looks)
         ]
-        .padding(padding::left(spacing::M))
         .align_y(Center)
         .boxed()
     });

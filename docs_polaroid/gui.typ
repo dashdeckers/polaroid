@@ -572,6 +572,9 @@ What the picks of a method offer of them is made once with the table, and not at
 
 - *An expression is a line for each call, from what it starts from to its last.*
   #example("gui/chain.rs", "an_expression_is_a_line_for_each_call_from_what_it_starts_from_to_its_last")
+- *The calls of a chain stand in the column of what it starts from,* and only what a call is given
+  is set in: so no argument stands in the column of a call.
+  #example("gui/chain.rs", "the_calls_of_a_chain_stand_in_the_column_of_what_it_starts_from")
 - *Where nothing stands, a chain is one line that is no call,* which is drawn as a pick of the
   functions to start from.
   #example("gui/chain.rs", "where_nothing_stands_a_chain_is_one_line_that_is_no_call")
@@ -617,8 +620,8 @@ for it, a list in square brackets, a tuple in round ones, an object as its field
 their names, a map as its entries after their keys, a variant as its tag before what it
 holds, and `None` where nothing is held. A field of code has no well, so it shows what
 it lies on, and little room about what it holds (@iced). It is the field of a card in all but
-its look: what is typed is read, put and kept as there (@gui-number). Lines stand close, a call set in under what it is called on, and after each
-stands its cross.
+its look: what is typed is read, put and kept as there (@gui-number). Lines stand close, and
+after each stands its cross.
 
 A value is drawn in two steps. Its shape says what it is, whatever its kind: what opens it,
 its parts, and what closes it. Then the shape is set on one line, a comma between its parts,
