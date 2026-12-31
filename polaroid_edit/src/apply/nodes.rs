@@ -50,7 +50,8 @@ pub(super) fn add(
     Ok(came)
 }
 
-/// Removes the nodes at `places` of `list`, with the wires and kept frames that read them.
+/// Removes the nodes at `places` of `list`, with the kept frames of them; what read a step of one
+/// input reads what it read.
 pub(super) fn remove(
     document: &mut Document,
     list: &List,

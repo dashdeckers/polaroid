@@ -8,7 +8,8 @@ use polaroid_core::{Document, FrameId, Name, Node, NodeId};
 use crate::file::lists;
 use crate::place::List;
 
-/// Leads what read the frames of `node`, which stood in `list`, to the id `to`, or to nothing.
+/// Leads what read the frames of `node`, which stood in `list`, to the id `to`; with none, what
+/// read its `frame` to the one frame the node read, if it read one alone, and the rest to nothing.
 pub(super) fn follow(
     document: &mut Document,
     list: &List,
@@ -24,6 +25,19 @@ pub(super) fn follow(
         });
     if has_twin {
         return;
+    }
+    // a removed step of one input hands on what it read, as one that is not enabled does
+    if let (None, [Some(read)]) = (to, &node.inputs[..]) {
+        let own = FrameId::new(node.id.clone(), "frame");
+        let inputs = list
+            .nodes_mut(document)
+            .into_iter()
+            .flatten()
+            .flat_map(|node| &mut node.inputs)
+            .flatten();
+        for input in inputs.filter(|input| **input == own) {
+            *input = read.clone();
+        }
     }
     led(document, list, |frame| {
         (frame.node == node.id).then(|| to.map(|to| FrameId::new(to.clone(), &frame.output)))

@@ -190,12 +190,57 @@ fn nodes_are_removed_by_where_they_stand_and_a_place_with_no_node_is_refused() -
     let file_after = after(file(), Edit::Remove(List::File, vec![4, 1]))?;
     let left = json!([
         ["a", []],
-        ["c", [null, "a/frame"]],
-        ["t", ["a/frame"]]
+        ["c", ["a/frame", "a/frame"]],
+        ["t", ["a/frame", "a/frame"]]
     ]);
     assert_eq!(wires(&file_after["nodes"]), left);
     let why = refused(file(), Edit::Remove(List::File, vec![0, 7]))?;
     assert_eq!(why, "the file has no node 7");
+    Ok(())
+}
+
+#[test]
+fn a_removed_step_of_one_input_hands_on_what_it_read() -> Result {
+    // each but the first reads the one before it
+    let chain = json!({
+        "nodes": [
+            node("a", "scan", json!([])),
+            node("b", "limit", json!(["a/frame"])),
+            node("c", "limit", json!(["b/frame"])),
+            node("d", "limit", json!(["c/frame"])),
+        ],
+        "keep": ["b/frame"],
+    });
+    let left = after(chain.clone(), Edit::Remove(List::File, vec![1]))?;
+    assert_eq!(wires(&left["nodes"])[1], json!(["c", ["a/frame"]]));
+    assert_eq!(left.get("keep"), None);
+    for places in [vec![1, 2], vec![2, 1]] {
+        let left = after(chain.clone(), Edit::Remove(List::File, places))?;
+        assert_eq!(wires(&left["nodes"])[1], json!(["d", ["a/frame"]]));
+    }
+
+    // what a node of these inputs hands on to one that reads this frame of it
+    let handed = |inputs: Value, frame: &str| -> Result<Value> {
+        let nodes = json!([
+            node("a", "scan", json!([])),
+            node("gone", "join", inputs),
+            node("last", "limit", json!([frame])),
+        ]);
+        let left = after(json!({ "nodes": nodes }), Edit::Remove(List::File, vec![1]))?;
+        Ok(wires(&left["nodes"])[1][1].clone())
+    };
+    assert_eq!(
+        handed(json!(["a/frame"]), "gone/frame")?,
+        json!(["a/frame"])
+    );
+    for inputs in [
+        json!([]),
+        json!([null, "a/frame"]),
+        json!(["a/frame", "a/frame"]),
+    ] {
+        assert_eq!(handed(inputs, "gone/frame")?, json!([]));
+    }
+    assert_eq!(handed(json!(["a/frame"]), "gone/train")?, json!([]));
     Ok(())
 }
 

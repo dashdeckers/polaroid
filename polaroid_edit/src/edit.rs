@@ -17,7 +17,8 @@ pub enum Edit {
     Put(Place, Option<Value>),
     /// Adds nodes to the end of a list; a group of that name is made if there is none.
     Add(List, Vec<Node>),
-    /// Removes the nodes at these places of a list, and unwires what read them.
+    /// Removes the nodes at these places of a list; a step of one input hands on what it read, and
+    /// what read another is unwired.
     Remove(List, Vec<usize>),
     /// Keeps a frame of the file, which a run collects whole first, or lets it go.
     Keep(FrameId, bool),

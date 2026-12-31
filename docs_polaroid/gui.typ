@@ -273,8 +273,8 @@ a card that is closed and not stopped says nothing of either.
   #example("gui/group.rs", "a_card_that_a_stop_leaves_out_has_a_quiet_square")
 - *A node that gives no frame has no table and no square, and its arrow keeps its place.*
   #example("gui/card.rs", "a_node_that_gives_no_frame_has_no_table_and_no_square_and_its_arrow_keeps_its_place")
-- *The cross of an open card removes its node and unwires what read it.*
-  #example("gui/card.rs", "the_cross_of_an_open_card_removes_its_node_and_unwires_what_read_it")
+- *The cross of an open card removes its node from the file.*
+  #example("gui/card.rs", "the_cross_of_an_open_card_removes_its_node_from_the_file")
 - *An open card is resized by its grip, in whole numbers, to no less than the least.* The
   board tells the size once, at the release.
   #example("gui/card.rs", "an_open_card_is_resized_by_its_grip_in_whole_numbers_to_no_less_than_the_least")
@@ -1986,7 +1986,8 @@ where it can be done, so a text field keeps its own keys for them.
   #example("gui/clipboard.rs", "where_it_was_copied_a_card_reads_what_its_original_reads_until_another_file_is_opened")
 - *Cards whose file gives them no place are pasted as far from each other as they are seen.*
   #example("gui/clipboard.rs", "cards_whose_file_gives_them_no_place_are_pasted_as_far_from_each_other_as_they_are_seen")
-- *A cut takes the cards off the canvas and onto the clipboard.*
+- *A cut takes the cards off the canvas and onto the clipboard.* What they stood between is joined
+  as after Delete (@edit).
   #example("gui/clipboard.rs", "a_cut_takes_the_cards_off_the_canvas_and_onto_the_clipboard")
 - *A cut leaves the selected chips where they lie.*
   #example("gui/clipboard.rs", "a_cut_leaves_the_selected_chips_where_they_lie")

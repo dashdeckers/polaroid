@@ -153,7 +153,7 @@ fn a_node_that_gives_no_frame_has_no_table_and_no_square_and_its_arrow_keeps_its
 }
 
 #[test]
-fn the_cross_of_an_open_card_removes_its_node_and_unwires_what_read_it() -> Result {
+fn the_cross_of_an_open_card_removes_its_node_from_the_file() -> Result {
     let mut fields = file(at_sound(json!({ "open": true })));
     fields["nodes"][1]["inputs"] = json!(["sound/frame"]);
     let (mut editor, _) = opened(fields)?;

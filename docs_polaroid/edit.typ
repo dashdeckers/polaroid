@@ -146,9 +146,15 @@ group. A put changes one place; these change the node and its readers together.
   other alone.
   #example("edit/nodes.rs", "a_group_put_in_as_a_copy_leaves_its_nodes_and_no_card_of_it")
 - *A removed node takes along the wires and the kept frames that read it.* The inputs that read
-  it are not wired any more, and a frame of it leaves `keep`. Nodes are removed by where they
-  stand, several at once, and `Came` says where each node that stays stood.
+  it are not wired any more, unless it was a step of one input, and a frame of it leaves `keep`.
+  Nodes are removed by where they stand, several at once, and `Came` says where each node that stays
+  stood.
   #example("edit/nodes.rs", "a_removed_node_takes_along_the_wires_and_the_kept_frames_that_read_it", "nodes_are_removed_by_where_they_stand_and_a_place_with_no_node_is_refused")
+- *A removed step of one input hands on what it read,* as one that is not enabled does (@core): what
+  read its `frame` reads that. A node with its first input alone wired is taken for such a step. One
+  that reads several frames, or none, has nothing to hand on, and one of several outputs is read by
+  other names, so its readers are not wired any more.
+  #example("edit/nodes.rs", "a_removed_step_of_one_input_hands_on_what_it_read")
 - *A renamed node is read under its new id by every wire and kept frame of its list.* A node of
   the same id in another list is another node. An id the core refuses is refused in its words.
   #example("edit/nodes.rs", "a_renamed_node_is_read_under_its_new_id_by_every_wire_and_kept_frame_of_its_list", "a_node_renamed_to_an_id_the_core_refuses_is_refused_in_the_cores_words")
