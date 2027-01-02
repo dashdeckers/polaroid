@@ -592,6 +592,30 @@ fn a_field_of_code_that_is_typed_in_is_no_wider_than_its_line_and_follows_its_ca
 }
 
 #[test]
+fn a_press_after_the_dots_of_a_cut_value_puts_the_caret_at_its_end() -> Result {
+    let held = "a_name_that_is_far_longer_than_its_line";
+    for (part, is_last) in [(0.9, true), (0.1, false)] {
+        let mut simulator = simulator(cut(held, false));
+        let field = simulator
+            .find(held)?
+            .bounds();
+        let pressed = (field.x + part * field.width, field.center_y());
+        drag(&mut simulator, pressed, &[], true);
+        simulator.typewrite("x");
+        let told = simulator
+            .into_messages()
+            .last();
+        let Some(Message::Typed(typed)) = told else {
+            panic!("the field tells what is typed");
+        };
+        assert_eq!(typed.ends_with('x'), is_last);
+        // before the dots it is where the press was
+        assert!(is_last || typed.find('x') < Some(4));
+    }
+    Ok(())
+}
+
+#[test]
 fn a_pick_of_code_has_no_room_at_its_sides_and_its_outline_lies_about_it_and_is_pressed_as_it_is()
 -> Result {
     let pick = typed_pick("", Some(&"many"), vec!["many"], Message::Picked);

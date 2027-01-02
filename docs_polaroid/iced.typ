@@ -536,6 +536,9 @@ colour, which says that it is pressed and not typed.
   #example("iced/field.rs", "a_value_that_its_floor_makes_wider_than_its_share_is_typed_in_over_all_its_width")
 - *A field of code that is typed in is no wider than its line, and follows its caret there.*
   #example("iced/field.rs", "a_field_of_code_that_is_typed_in_is_no_wider_than_its_line_and_follows_its_caret")
+- *A press after the dots of a cut value puts the caret at its end,* and one before them where it
+  lands: the last letters it reads stand elsewhere once it is typed in.
+  #example("iced/field.rs", "a_press_after_the_dots_of_a_cut_value_puts_the_caret_at_its_end")
 - *A pick of code has no room at its sides, and its outline lies about it and is pressed as
   it is,* so `pl.` and the data type picked after it read as one word, the outline that
   shows under the cursor moves nothing on the line, and a plus is no smaller to press than

@@ -399,10 +399,14 @@ impl<Message: Clone> Widget<Message, Theme, Renderer> for Field<'_, Message> {
                 state.told = Some(shell.publish_and_track(on_input(state.input.value())));
             }
         }
+        let input = &mut state.input;
+        // after the dots stand the last letters, and not those that lie there while it is typed in
+        let is_after = matches!(cursor.position(), Some(at) if at.x > bounds.center_x());
+        if state.is_cut && !had_focus && input.is_focused() && is_after {
+            input.move_cursor_to_end();
+        }
         if had_focus
-            && !state
-                .input
-                .is_focused()
+            && !input.is_focused()
             && let Some(told) = &self.on_leave
         {
             shell.publish(told.clone());
