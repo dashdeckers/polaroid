@@ -2035,7 +2035,7 @@ where it can be done, so a text field keeps its own keys for them.
 #snip("../polaroid_gui/src/shown/gallery.rs", item("Gallery"))
 #snip("../polaroid_gui/src/card/gallery.rs", item("Message"))
 #snip("../polaroid_gui/src/editor/gallery.rs", item("gallery"), item("steps"), item("step"), item("pictures"))
-#snip("../polaroid_gui/src/shown/gallery.rs", item("Pointed"), item("said"))
+#snip("../polaroid_gui/src/shown/gallery.rs", item("Pointed"), item("nearest"))
 #snip("../polaroid_gui/src/card/gallery/figure.rs", item("figure"))
 #snip("../polaroid_gui/src/editor/zoom.rs", item("zoom"), item("panel"), item("turned"))
 
@@ -2148,6 +2148,11 @@ for every row of the gallery, so Play and the slider go through the rows in it.
   within 0.03 of the picture's width, found among the points that came with the picture each
   time the cursor moves. The point said is ringed.
   #example("gui/zoom.rs", "the_point_nearest_the_cursor_is_said_under_the_figure_and_none_far_from_all")
+- *A move over the figure changes the point that is said, and nothing else is made anew.* The
+  cursor tells each of its moves, and what is shown of a large file takes longer to make than
+  the time between two of them. A move that holds the figure changes its view, and there what
+  is shown is made anew.
+  #example("gui/zoom.rs", "a_move_over_the_figure_changes_the_point_that_is_said_and_nothing_else_is_made_anew")
 
 == A note <gui-note>
 

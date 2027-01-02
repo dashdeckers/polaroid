@@ -316,7 +316,23 @@ impl Editor {
                 }
             }
             Message::Card(key, card::Message::Gallery(message)) => {
+                let is_move = matches!(message, card::gallery::Message::Moved(_));
                 deeds.extend(self.gallery(key, message));
+                let card = self
+                    .shown
+                    .cards
+                    .get_mut(&key);
+                // a move that holds no figure changes the point that is said, and nothing else
+                if is_move
+                    && let Some(gallery) = card.and_then(|card| {
+                        card.gallery
+                            .as_mut()
+                    })
+                    && !gallery.is_held
+                {
+                    gallery.said = gallery.nearest(&self.chosen, &self.told);
+                    return deeds;
+                }
             }
             Message::Stepped(frame, row) => self.step(frame, row),
             Message::Sheet(markup, set) => self.sheet(markup, set),

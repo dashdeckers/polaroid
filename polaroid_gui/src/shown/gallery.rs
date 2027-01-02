@@ -2,9 +2,8 @@
 
 use iced::Point;
 use polaroid_core::FrameId;
-use polaroid_work::Hover;
 
-use super::{Given, Output};
+use super::{Chosen, Given, Output};
 use crate::{Picture, Told, catalog};
 
 /// How near a point the cursor is to be for the point to be said, in widths of the picture.
@@ -104,23 +103,9 @@ impl Gallery {
             .pointed
             .as_ref()
             .filter(|pointed| pointed.frame == frame);
-        let said = pointed.and_then(|pointed| {
-            let drawn = drawn?;
-            let (picture, _) = drawn
-                .picture
-                .as_ref()
-                .ok()?;
-            said(
-                drawn
-                    .hover
-                    .as_ref()?,
-                pointed.at,
-                picture.tall(),
-            )
-        });
         let is_old = drawn.is_some_and(|drawn| drawn.revision != given.revision);
-        Some(Gallery {
-            said,
+        let mut gallery = Gallery {
+            said: None,
             is_zoomed: given
                 .chosen
                 .views
@@ -143,24 +128,38 @@ impl Gallery {
             column,
             rows,
             row,
-        })
+        };
+        gallery.said = gallery.nearest(given.chosen, told);
+        Some(gallery)
     }
-}
 
-/// Returns the point of `hover` nearest `at` in a picture that is `tall` for its width, with
-/// what it says; none where no point is near.
-fn said(
-    hover: &Hover,
-    at: Point,
-    tall: f32,
-) -> Option<(Point, String)> {
-    let off = |(x, y, _): &(f32, f32, String)| (x - at.x).hypot((y - at.y) * tall);
-    hover
-        .points
-        .iter()
-        .min_by(|a, b| off(a).total_cmp(&off(b)))
-        .filter(|point| off(point) <= NEAR)
-        .map(|(x, y, words)| (Point::new(*x, *y), words.clone()))
+    /// Returns the point nearest the cursor in the picture of its row, with what it says; none
+    /// where the cursor is not over that picture or no point is near.
+    pub(crate) fn nearest(
+        &self,
+        chosen: &Chosen,
+        told: &Told,
+    ) -> Option<(Point, String)> {
+        let pointed = chosen
+            .pointed
+            .as_ref()
+            .filter(|pointed| pointed.frame == self.frame)?;
+        let drawn = told.drawn(&self.frame, self.row)?;
+        let (picture, _) = drawn
+            .picture
+            .as_ref()
+            .ok()?;
+        let (at, tall) = (pointed.at, picture.tall());
+        let off = |(x, y, _): &(f32, f32, String)| (x - at.x).hypot((y - at.y) * tall);
+        drawn
+            .hover
+            .as_ref()?
+            .points
+            .iter()
+            .min_by(|a, b| off(a).total_cmp(&off(b)))
+            .filter(|point| off(point) <= NEAR)
+            .map(|(x, y, words)| (Point::new(*x, *y), words.clone()))
+    }
 }
 
 /// Returns the newest figure held of `output` by what was `told`, of whichever row.

@@ -158,3 +158,28 @@ fn the_point_nearest_the_cursor_is_said_under_the_figure_and_none_far_from_all()
     assert_eq!(gallery(&editor)?.said, None);
     Ok(())
 }
+
+#[test]
+fn a_move_over_the_figure_changes_the_point_that_is_said_and_nothing_else_is_made_anew() -> Result {
+    let (mut editor, mut worker) = run()?;
+    let points = hover(&editor, &mut worker)?.points;
+    tell(&mut editor, Moved(MIDDLE))?;
+    // what is made anew stands at another address
+    let made = editor
+        .shown()
+        .frames
+        .as_ptr();
+    for (x, y, words) in points {
+        assert_eq!(tell(&mut editor, Moved(Point::new(x, y)))?, []);
+        let said = Some((Point::new(x, y), words));
+        assert_eq!(gallery(&editor)?.said, said);
+    }
+    assert_eq!(
+        editor
+            .shown()
+            .frames
+            .as_ptr(),
+        made
+    );
+    Ok(())
+}
