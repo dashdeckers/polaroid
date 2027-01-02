@@ -1,3 +1,4 @@
 [env]
-# the widget's tests draw in software: started together on a GPU, they have crashed their binary
+# the tests of the window draw in software: they need no graphics card, and tests started together
+# on a GPU can crash their binary (`ICED_TEST_BACKEND=wgpu` before the command draws on one)
 ICED_TEST_BACKEND = "vello-cpu"

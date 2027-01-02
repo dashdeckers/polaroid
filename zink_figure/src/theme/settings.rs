@@ -180,9 +180,8 @@ impl Theme {
     }
 
     /// Text, tick labels, tick marks and the white styles' axis lines in
-    /// `c`, by default seaborn's ".15", `#262626`. The iced widget draws
-    /// its crosshair and highlight in it. A color with a channel or an
-    /// opacity that is not finite leaves the theme as it was.
+    /// `c`, by default seaborn's ".15", `#262626`. A color with a channel or
+    /// an opacity that is not finite leaves the theme as it was.
     ///
     /// ```
     /// use zink_d3::color::Rgb;
@@ -206,9 +205,9 @@ impl Theme {
 
     /// The color behind the whole figure, `c`, at any opacity. Under a
     /// translucent background, what the figure is drawn over shows through,
-    /// such as an app's own background under the iced widget. White by
-    /// default. A color with a channel or an opacity that is not finite
-    /// leaves the theme as it was.
+    /// such as an app's own background. White by default. A color with
+    /// a channel or an opacity that is not finite leaves the theme as
+    /// it was.
     #[must_use]
     pub fn background(
         self,

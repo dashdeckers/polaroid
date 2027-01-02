@@ -8,7 +8,7 @@
 
 Zink's integration tests live beside this handbook, in `docs_zink/<crate>/`, as polaroid's live
 in `docs_polaroid/`; its unit tests are inside `src` (@zink-care). The crates but
-`zink_spec` have 397 unit tests, 2,931 integration tests and 347 doc examples, and one
+`zink_spec` have 294 unit tests, 2,813 integration tests and 326 doc examples, and one
 integration test is ignored. `zink_spec` has 156 integration tests.
 
 == One test binary per crate
@@ -34,8 +34,6 @@ integration test is ignored. `zink_spec` has 156 integration tests.
   [`zink_spec`], [the rules of the plot spec, each on rows written as JSON: what `valid` and
     `plan` refuse, the rows of a plan collected with the streaming engine, the figures `draw`
     returns, and the example plots against their stored pictures],
-  [`zink_iced`], [the `Plot` widget and the d3 level in iced, driven through `iced_test`'s
-    simulator, and the apps of its examples],
 )
 
 *The tests of `zink_list`, `zink_list::lower`, `zink_svg`, `zink_raster`, `zink_pdf` and
@@ -52,10 +50,10 @@ tests whose names hold `legend`. A `--test` leaves the unit tests and the doc ex
 
 == Every feature on
 
-*Tests and examples run with every feature on, without a flag.* `zink_figure` and `zink_iced` each
-name themselves under `[dev-dependencies]` with all their features, so a plain
-`cargo test --workspace` compiles the figure's tests with `png`, `pdf`, `gif` and `helpers`, and
-the widget's with `figure`. A crate that depends on them still gets only the features it asks for.
+*Tests and examples run with every feature on, without a flag.* `zink_figure` names
+itself under `[dev-dependencies]` with all its features, so a plain `cargo test --workspace`
+compiles its tests with `png`, `pdf`, `gif` and `helpers`. A crate that depends on it still gets
+only the features it asks for.
 
 #snip("../zink_figure/Cargo.toml", part("[dev-dependencies]", end: "zink_figure = {"))
 
@@ -64,19 +62,12 @@ build with fewer features.
 
 == What the tests need of the machine
 
-- *The widget's tests draw in software.* They draw through `iced_test`'s simulator on the renderer
-  `ICED_TEST_BACKEND` names, and the workspace's `.cargo/config.toml` sets it to `vello-cpu`:
-  started together on a GPU, the tests crashed their binary once in the first whole run here
-  (2026-12-09), and in software they pass on every machine. `ICED_TEST_BACKEND=wgpu` before the
-  command runs them on a GPU; with `ZINK_ALLOW_NO_GPU=1` beside it, a test that finds no device
-  is skipped with a message instead of failing.
-  #snip("../docs_zink/zink_iced/main.rs", item("simulator"))
 - *The PDF tests read each PDF back with poppler:* `pdftoppm` renders it, `pdftotext` extracts its
   text and `pdffonts` lists its fonts. Where poppler is missing, those tests fail with a message
   that names poppler-utils.
   #snip("../docs_zink/zink_figure/poppler.rs", part("//! poppler's tools", end: "poppler-utils."))
 
-Four more variables change what the tests do, and none is needed for a normal run:
+Four variables change what the tests do, and none is needed for a normal run:
 
 #table(
   columns: (32mm, 1fr),
@@ -102,8 +93,8 @@ tests. It depends on no Zink crate, so every crate can take it as a dev-dependen
 
 == The examples
 
-The examples are cargo examples of `zink_figure` and `zink_iced`, with their files in
-`docs_zink`.
+The examples are cargo examples of `zink_figure`, with their files in
+`docs_zink/zink_figure/examples`.
 
 #table(
   columns: (34mm, 1fr),
@@ -116,9 +107,6 @@ The examples are cargo examples of `zink_figure` and `zink_iced`, with their fil
   [`wheels` (`zink_figure`)], [the wheel figure at 960 × 760, with its legend below the grid or in a
     panel, in any of seaborn's presets],
   [`presets` (`zink_figure`)], [every chart of `helpers::chart`, as SVG and PNG],
-  [`canvas` (`zink_iced`)], [an iced app: the d3 level drawn into an iced canvas],
-  [`focus_context` (`zink_iced`)], [an iced app: a detail view zoomed and panned above an overview
-    brushed, at the d3 level],
 )
 
 The tests draw the figures of `trace`, `scatter` and `wheels` themselves, so what those examples

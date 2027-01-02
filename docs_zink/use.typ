@@ -120,8 +120,8 @@ Every mark is a function of `zink_figure::mark`.
 Dots, lines, areas, ribbons, bars, rects and images say what their items are with
 `.tip(|i| words)`: a name and a value per line for item `i` (an image's cell, row × cols + column),
 asked for only when the item is hovered or read (`Figure::tip(panel, mark, index)` for a
-`hit::Hit`, the field `tip` of a `hit::Reading` in a readout, and the `Plot` widget's hover). A
-histogram says each bar from its ends and count, `.tip(|[a, b], n| words)`.
+`hit::Hit`, the field `tip` of a `hit::Reading` in a readout). A histogram says each bar from its
+ends and count, `.tip(|[a, b], n| words)`.
 
 Areas, bars, densities and histograms take a `hatch::Hatch`. A density over more than 10,000 values
 is estimated from linearly binned values convolved with the kernel, within a relative 1e-3 of the
@@ -196,7 +196,7 @@ weights after fixed reaches, gaps and padding, and a panel can span tracks:
 `em` is the tick-label size, so gaps scale with the theme. Panels of one column share their plot
 area's `x` and width exactly, and panels of one row their `y` and height. On the screen every
 labelled vertical axis keeps room for two more digits past its labels, so a zoom does not move the
-plot area; `fig.axis_room(n)` sets that room for every target, so a PNG and the live widget lay out
+plot area; `fig.axis_room(n)` sets that room for every target, so a PNG and the screen lay out
 alike. The room still follows the labels; to line up the plot areas of separate figures,
 `fig.gutter(Orient::Left, px)` fixes the room beside every plot area on a side
 (`zink_d3::axis::Orient`).
@@ -266,77 +266,35 @@ capabilities with `zink_raster::SWEEP` for sweep gradients, and write it.
 #example("../docs_zink/zink_figure/draw.rs", "svg_of_scatter")
 
 A figure is drawn for a `zink_figure::Target`: `Vector` (SVG, PDF), `File { scale }` (PNG, GIF) or
-`Screen { scale }` (the widget). The target sets how finely lines are thinned and whether geometry
+`Screen { scale }` (a window). The target sets how finely lines are thinned and whether geometry
 snaps to device pixels. `fig.draw_with(&mut cache, size, target, &held)` draws with a cache you keep
 between frames.
 
-== The d3 level in an iced canvas
+== Interaction
 
-`zink_iced::path` turns d3 drawing into an iced `canvas::Path`; the app writes the axis labels with
-iced's own text. The `canvas` example of `zink_iced` is a whole app; its draw function, in part:
+Zink opens no window and reads no event. The program that shows a figure, or draws at the d3 level,
+hands the pointer in and draws what comes back.
 
-#snip("../docs_zink/zink_iced/examples/canvas.rs", part("let x = scale::linear()", end: "vec![frame.into_geometry()]"))
-
-For interaction, keep a `zink_iced::pointer::Tracker` in the program's state and pass it every
-event with the bounds and cursor: `tracker.translate(event, bounds, cursor)` returns
-`zink_d3::interact::Pointer` input in the area's own coordinates, which `interact::Zoom::handle`,
-`BrushX`, `BrushY` and `interact::Drag` take. They return the new transform or selection;
-`interact::Rescale` applies a zoom transform to a scale (`scale.rescale_x(&transform)`). Time comes
-only from `RedrawRequested`, so a program returns `Action::request_redraw()` while
-`tracker.wants_redraw()`. A program captures the presses it handles, since iced selects text from a
-press no widget captured and redraws every frame until its release. The `focus_context` example is
-a complete app; its detail view zooms and pans this way:
-
-#snip("../docs_zink/zink_iced/examples/focus_context/app.rs", part("let plot = plot(bounds);", end: "and_capture()"), item("waiting"))
+- *At the d3 level* the program turns its events into `zink_d3::interact::Pointer` input in the
+  area's own coordinates, which `interact::Zoom::handle`, `BrushX`, `BrushY` and `interact::Drag`
+  take. They return what changed: the transform, the selection or the place. `interact::Rescale`
+  applies a zoom transform to a scale (`scale.rescale_x(&transform)`).
+  #example("../docs_zink/zink_d3/interact.rs", "a_left_drag_pans_until_the_button_is_released")
+- *A panel names what its gestures move.* `panel.zoom_x(handle)` and `zoom_y` name the handles it
+  zooms, and `panel.brush(brush::x(over).sets(target))` the handle its brush sets (focus and
+  context). `Resolved::get_zooms` gives the program the positions of the zoomed handles in the
+  figure's table, and `Resolved::get_brush` the brush. A scale that a gesture made goes into a
+  `zink_figure::Held`, and the figure is drawn with it in place of its own.
+  #example("../docs_zink/zink_figure/figure.rs", "panels_list_the_handles_they_zoom_once_each")
+- *What lies under the pointer* is asked of `fig.hits(&resolved, &mut cache)`, an index of the
+  points drawn: `nearest` gives the nearest of them, and `fig.read(&resolved, &index, at)` every
+  line, area, ribbon edge and bar of the panel at the pointer's x, and the image cell under it,
+  each value written as its axis writes its ticks.
+  #example("../docs_zink/zink_figure/hit.rs", "a_readout_names_and_writes_its_x_and_every_line_area_and_bar_as_their_axes_do")
 
 `anim::Animated` and `anim::Marks` of `zink_d3` are sampled at the instants the app passes in,
 `anim::Instant` (`web_time`'s: std's on native targets, iced's `time::Instant`, and a working clock
 on wasm).
-
-== The `Plot` widget
-
-An app calls `Plot::new(fig)` in `view` and builds the figure again every time its state changes:
-the widget keeps its own state (the figure cache, rendered tiles, the domains of handles nobody
-listens to) in iced's widget tree. An app that keeps a figure (a `Figure<'static>`) lends it, `Plot::new(&self.fig)`
-(`zink_iced::plot::Source`), and it shows at every redraw without being built again. The widget
-needs `zink_iced`'s feature `figure`.
-
-- *Zoom and pan.* `panel.zoom_x(handle)` and `zoom_y` say which handles a panel's gestures move. A
-  wheel over a plot area zooms them around the cursor, a wheel over an axis zooms that axis alone, a
-  left-button drag pans, a double click returns them to their fitted domains.
-- *Owning a domain.* `Plot::on_change(handle, |domain| message)` sends the new domain once per
-  frame; the app then builds the figure with that domain (`fig.scale(scale.domain(window))`).
-  Handles without a listener keep the widget's domain across rebuilds.
-- *Brush.* `panel.brush(brush::x(handle))` makes a drag over the plot area brush instead of pan;
-  `Plot::on_brush` publishes the selection, and `brush::x(over).sets(target)` makes the selection
-  the target's domain (focus and context).
-- *Hover.* The crosshair and highlight are drawn over the images and render nothing;
-  `Plot::on_hover` reports the nearest drawn point (`plot::Hover`) from a hit index of the last
-  drawing list (`zink_figure::hit`), with what its mark says of it (the field `tip` of `Hover`).
-  `Plot::crosshair(false)` and `highlight(false)` turn them off. `Plot::on_readout` reports every
-  line, area, ribbon edge and bar of the panel under the pointer at its x, and the image cell under
-  it (data x and y, label, colour, the item and what its mark says of it), with the x and each
-  value written as their axes write their ticks, an instant to the pixel (`Figure::read`), for a
-  readout of all curves.
-- *Live data.* Append to a `zink_series::Recording` and rebuild the figure; the hashes of the
-  drawing list's parts are the dependency tracker, so only the cells the new data touched render.
-  `Fit::Window(span)` on x follows the newest data in whole device columns.
-- *Render modes and threads.* Changed tiles render inline while the cost model says they fit half
-  the frame budget, the rest on a pool of `Plot::threads(n)` threads (default: the available
-  parallelism minus one, 1 to 8); `Plot::render(Render::Inline)` or `Render::Worker` forces a path.
-  Without a window (iced's test simulator) `Auto` renders inline. Results land newest first, and an
-  older result never replaces a newer image.
-- *Scale factor.* The widget renders for the window's scale factor; `Plot::scale_factor(k)` sets it
-  where the host reports none (iced's test simulator snapshots at 2 and reports none). A host that
-  draws the widget under a scaling transformation, such as a pan-and-zoom surface, passes the scale
-  to `Plot::magnification(z)`, and the widget renders at the factor times `z`.
-- *Panics.* A figure's own code (a tick format, a mark of your own) runs whenever the widget
-  resolves and draws it. A panic there is caught: the widget shows its text in the plot's place and
-  `Plot::on_panic` hears it once. Nothing of that figure runs again until the widget is given a
-  figure of another id (`Figure::get_id`), one built again rather than the same one lent anew.
-- *Diagnostics.* `Plot::probe(probe)` reports every frame, `Plot::caching(Caching::Verify)` checks
-  the tile cache, and `Plot::revision(n)` renders everything again once, for a change the hashes
-  cannot see (an image's pixels replaced in place).
 
 == Performance
 
@@ -349,20 +307,9 @@ needs `zink_iced`'s feature `figure`.
   Drawing costs what the output shows, not what the recording holds, and every extreme survives.
   Owned points and slices are drawn as given. The `trace` example draws three channels of a million
   samples each this way.
-- *Tiles.* On a pan by whole device pixels a plot area's tiles move unchanged, and only the column
-  entering the ring renders (one per 256 px). A zoom begins a new grid and shows previews until the
-  sharp tiles land; a burst of wheel steps keeps only the newest step's renders queued.
-- *The pool.* Each pool thread owns a single-threaded vello_cpu renderer, so renders never
-  oversubscribe the cores; the pool is the widget's only parallelism.
-- *Stamping.* On screen, a markers command of 10,000 points or more is composited from precomputed
-  coverage stamps at eighth-pixel phases (`zink_raster::Renderer::splat`), within 32/255 of the
-  filled markers and several times faster; files always fill every marker.
-- *Software renderer.* iced's vello_cpu renderer draws the widget's tiles and previews as wgpu
-  does, each image on its device pixels. When measured, a software frame at 1600 × 1000 cost
-  10 to 30 ms at factor 1 and 25 to 115 ms at factor 2; a zoom's latency there is bounded by the
-  wheel burst, since no frame of a burst is sharp until the burst pauses.
-- *Known limit.* The figure is resolved and its drawing list built on the UI thread, so panning a
-  scatter of a million points is bound by list building.
+- *Stamping.* `zink_raster::Renderer::splat(true)` composites markers of one size in solid colours
+  from precomputed coverage stamps at eighth-pixel phases, within 32/255 of the filled markers and
+  several times faster; files always fill every marker.
 
 == Errors
 

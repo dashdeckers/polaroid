@@ -73,7 +73,7 @@ pub struct Part {
     pub hash: u64,
 }
 
-// The `Plot` widget moves `Arc<List>` to its render workers.
+// A program may move an `Arc<List>` to a thread that renders it.
 const _: () = {
     fn assert<T: Send + Sync>() {}
     let _ = assert::<List>;

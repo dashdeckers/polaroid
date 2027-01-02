@@ -162,13 +162,12 @@ impl<'a> Panel<'a> {
         self
     }
 
-    /// Gestures over the plot area rescale `h` along x. In the iced `Plot`
-    /// widget a wheel zooms it around the cursor and a left-button drag
-    /// pans it, and every panel that uses `h` follows. An axis takes any
-    /// number of handles, so `.zoom_y(vib).zoom_y(temp)` zooms twin axes
-    /// together. Only continuous scales change. A handle of another figure
-    /// is not zoomed, and [`Figure::check`](crate::Figure::check) reports
-    /// it.
+    /// Gestures over the plot area rescale `h` along x: the program that
+    /// shows the figure runs them, and every panel that uses `h` follows.
+    /// An axis takes any number of handles, so `.zoom_y(vib).zoom_y(temp)`
+    /// zooms twin axes together. Only continuous scales change. A handle of
+    /// another figure is not zoomed, and
+    /// [`Figure::check`](crate::Figure::check) reports it.
     pub fn zoom_x<S: Kind>(
         &mut self,
         h: ScaleRef<S>,
@@ -186,9 +185,8 @@ impl<'a> Panel<'a> {
     }
 
     /// Places brush `b`, so dragging in this panel brushes. A panel has one
-    /// brush, and a second replaces the first. In the iced `Plot` widget a
-    /// left-button drag over the plot area selects an interval along the
-    /// brush's axis instead of panning, while the wheel still zooms. File
+    /// brush, and a second replaces the first. A drag over the plot area
+    /// selects an interval along the brush's axis instead of panning. File
     /// outputs ignore the brush. A brush over or setting a handle of
     /// another figure is not placed, and
     /// [`Figure::check`](crate::Figure::check) reports the handle.

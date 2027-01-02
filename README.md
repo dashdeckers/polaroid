@@ -156,7 +156,6 @@ The program also links the editor's crates, which a worker never starts.
 | `zink_raster` | PNG output | `vello_cpu`, `png` |
 | `zink_svg` | SVG output | `kurbo`, `png` |
 | `zink_pdf` | PDF output | `krilla` |
-| `zink_iced` | the plot widget for iced | `iced_core`, `iced_widget` |
 
 The tests and both handbooks are in `docs_polaroid/` and `docs_zink/`. Run the tests with `cargo test --workspace` at the top of the repository.
 

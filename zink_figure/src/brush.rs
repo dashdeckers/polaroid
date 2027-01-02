@@ -1,9 +1,9 @@
 //! One-dimensional brushes: values placed on a panel, like axes. A panel
 //! with a brush selects an interval of a handle's domain by dragging over
-//! its plot area. In the iced `Plot` widget the selection is published
-//! with `Plot::on_brush`, and [`Brush::sets`] makes it the domain of
-//! another handle (d3's focus and context). File outputs ignore brushes,
-//! since they have no input.
+//! its plot area, and [`Brush::sets`] names the handle whose domain the
+//! selection becomes (d3's focus and context). The program that shows the
+//! figure runs the gesture. File outputs ignore brushes, since they have
+//! no input.
 //!
 //! A brush needs a typed inverse from pixels to its handle's domain
 //! ([`Invert`]). Continuous and time handles have one; band and point

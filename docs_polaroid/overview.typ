@@ -130,7 +130,7 @@ kernel libraries that those tests load, and `docs_polaroid/plugin/queries.rs` ha
 utils and of the library
 share: the built libraries, a frame, and both engines. The handbook shows the tests as its examples.
 
-The drawing crates, Zink, are in the same workspace: twelve crates `zink_*` at its top, with their
+The drawing crates, Zink, are in the same workspace: eleven crates `zink_*` at its top, with their
 tests, their examples and a handbook of their own in `docs_zink/`. `polaroid_plot`
 uses `zink_spec` for its block, `polaroid_gui` uses `zink_svg` and `zink_text` to set the Typst of
 a note, and `polaroid_iced` uses `zink_fonts`, so that a window and its pictures are set in the

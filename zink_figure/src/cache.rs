@@ -11,8 +11,8 @@ use crate::thin;
 /// not thinned twice. It also holds the last domains of `Fit::Visible`
 /// handles, so they shrink by steps, and the column counts `Fit::Window`
 /// handles were last laid out in, so a window whose layout did not move is
-/// fitted once. The iced widget keeps one in its tree state; file outputs
-/// make a temporary one.
+/// fitted once. A program that shows a figure keeps one between frames;
+/// file outputs make a temporary one.
 #[derive(Debug)]
 pub struct Cache {
     text: zink_text::Cache,

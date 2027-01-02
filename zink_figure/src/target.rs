@@ -13,7 +13,7 @@ pub enum Target {
         /// Device pixels per list px.
         scale: f64,
     },
-    /// The iced widget's screen. Device px = list px × `scale`, with 1
+    /// A window's screen. Device px = list px × `scale`, with 1
     /// thinning column per device px.
     Screen {
         /// Device pixels per list px.

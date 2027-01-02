@@ -77,8 +77,8 @@ pub enum Share {
     /// A scale an axis, zoom or brush of the facet is on, at a table
     /// position where a facet taken in before shared such a scale of the
     /// same type, becomes that scale: one domain fitted
-    /// to every facet's marks, zoomed together in the iced `Plot` widget.
-    /// Palettes stay each facet's own.
+    /// to every facet's marks, zoomed together. Palettes stay each
+    /// facet's own.
     Scales,
     /// As `Scales`, for the scales across the plot areas alone: those of
     /// the facet's horizontal axes, x zooms and x brushes. Its y scales stay
@@ -446,16 +446,16 @@ impl<'a> Figure<'a> {
     /// The room every labeled vertical axis keeps past its tick labels, in
     /// widths of "0" at tick-label size, so labels that grow during a zoom
     /// or pan do not move the plot area. By default it is 2 for the screen
-    /// (`Target::Screen`, the iced widget) and 0 for files and vector
-    /// output; setting it makes every target lay the figure out alike, so
-    /// a PNG and the live plot match. A room that is not finite and 0 or
-    /// more leaves the figure as it was.
+    /// (`Target::Screen`) and 0 for files and vector output; setting it
+    /// makes every target lay the figure out alike, so a PNG and the live
+    /// plot match. A room that is not finite and 0 or more leaves the
+    /// figure as it was.
     ///
     /// ```
     /// use zink_figure::Figure;
     ///
     /// let mut fig = Figure::new();
-    /// fig.axis_room(2.0); // the PNG keeps the room the widget keeps
+    /// fig.axis_room(2.0); // the PNG keeps the room the screen keeps
     /// ```
     pub fn axis_room(
         &mut self,

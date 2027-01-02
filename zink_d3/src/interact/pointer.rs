@@ -4,8 +4,7 @@
 use crate::interact::Modifiers;
 
 /// Pointer input in the chart's own pixel coordinates, as the behaviors
-/// read it. The host translates its events into it, as zink_iced's
-/// `pointer::Tracker` does for iced.
+/// read it. The host translates its events into it.
 ///
 /// Plain data. It is `#[non_exhaustive]`, so matches from other crates
 /// carry a wildcard arm.

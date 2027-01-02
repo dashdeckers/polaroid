@@ -8822,30 +8822,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "zink_iced"
-version = "0.3.0"
-dependencies = [
- "iced",
- "iced_core",
- "iced_runtime",
- "iced_test",
- "iced_widget",
- "png",
- "thiserror 2.0.21",
- "wgpu",
- "zink_d3",
- "zink_figure",
- "zink_fonts",
- "zink_iced",
- "zink_list",
- "zink_palette",
- "zink_raster",
- "zink_series",
- "zink_testkit",
- "zink_text",
-]
-
-[[package]]
 name = "zink_list"
 version = "0.3.0"
 dependencies = [

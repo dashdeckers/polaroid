@@ -39,8 +39,8 @@ impl<'a> std::fmt::Debug for Line<'a> {
 /// The first series' key is "0", pandas' name for an unnamed column, until
 /// [`key`](Line::key) names it. Keys are the legend's labels. The figure's
 /// one panel holds one mark per series, in order, so mark *i* is series
-/// *i*. A hover (a `hit::Hit`, or zink_iced's `plot::Hover`) therefore
-/// names the series `keys[hover.mark]`.
+/// *i*. A hover (a `hit::Hit`) therefore names the series
+/// `keys[hover.mark]`.
 ///
 /// A line over one channel of a recording:
 ///

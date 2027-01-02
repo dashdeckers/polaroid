@@ -408,11 +408,9 @@ impl<X: Position, Y: Position> Dots<'_, X, Y> {
     }
 
     /// Says `words(i)` of point `i`, in data order, when the pointer is at
-    /// it: a name and a value per line. The iced `Plot` widget reports them
-    /// with the hovered point, and
-    /// [`Figure::tip`](crate::Figure::tip) gives them for any
-    /// [`hit::Hit`]. They are asked for when a point is hovered, so a
-    /// closure over the data costs nothing until then.
+    /// it: a name and a value per line. [`Figure::tip`](crate::Figure::tip)
+    /// gives them for any [`hit::Hit`]. They are asked for when a point is
+    /// hovered, so a closure over the data costs nothing until then.
     ///
     /// ```
     /// use zink_d3::scale;

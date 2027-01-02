@@ -56,8 +56,8 @@ slice of data.
 
 *`PathContext`.* `zink_d3::path::PathContext`, d3’s canvas path interface (`move_to`, `line_to`,
 `arc`, `bezier_curve_to`, …): the one seam between generators and backends. Implementations:
-`path::SvgPath` (SVG path data, `path::svg(|p| …)`), `zink_figure::path::Bez` (a kurbo path for the
-drawing list) and `zink_iced::IcedPath` (an iced canvas path).
+`path::SvgPath` (SVG path data, `path::svg(|p| …)`) and `zink_figure::path::Bez` (a kurbo path for
+the drawing list).
 
 *Curve.* How a line or area joins its points: `zink_d3::shape::Curve` (`Linear`, `Step`,
 `StepAfter`, `Basis`, `BumpX`, `Cardinal { .. }`, `CatmullRom { .. }`, `MonotoneX`, `Natural`, and
@@ -105,11 +105,11 @@ fitted domains end (`theme::Domains`).
 
 *Handle.* `zink_figure::scale::ScaleRef<S>`, a typed, `Copy` reference to a scale in the figure's
 table, returned by `fig.scale(s)` (domain as given) and `fig.fit(s)` (domain fitted to the data).
-Marks, axes, legends, brushes and the widget's listeners all name scales by handle; two panels share
-a scale by sharing a handle. A handle's type decides what it can do: an axis needs
-`scale::Position`, a brush `scale::Invert`, a colorbar `colorbar::Ramp`. A handle carries its
-figure: given to another figure it finds no scale (`Resolved::get_scale` is `None`), what uses it
-draws nothing, and `fig.check` reports `check::Issue::ForeignHandle`.
+Marks, axes, legends and brushes all name scales by handle; two panels share a scale by sharing a
+handle. A handle's type decides what it can do: an axis needs `scale::Position`, a brush
+`scale::Invert`, a colorbar `colorbar::Ramp`. A handle carries its figure: given to another figure
+it finds no scale (`Resolved::get_scale` is `None`), what uses it draws nothing, and `fig.check`
+reports `check::Issue::ForeignHandle`.
 
 *Drawing list.* `zink_list::List`: seven kinds of `zink_list::Command` (`Fill`, `Stroke`,
 `Markers`, `Glyphs`, `Image`, and `Push` and `Pop`, which open and close a group with its transform
@@ -121,40 +121,3 @@ vello_cpu, with PNG in `zink_raster::png`), PDF (`zink_pdf`, by krilla) and GIF
 (`zink_figure::gif`). Before writing, a list is lowered (`zink_list::lower::lower`) to the commands
 the backend draws natively (`lower::Caps`). Lowering draws a sweep gradient that a backend lacks
 with the rasterizer it is given: `zink_raster::SWEEP`, or `None` where `zink_raster` is not at hand.
-
-== The `Plot` widget
-
-*The `Plot` widget.* `zink_iced::Plot`, an iced widget that shows a `Figure` as the pixels its PNG
-would have, with a crosshair and a nearest-point highlight drawn over them, wheel zoom, drag pan,
-brushing and live data.
-
-*Listener.* A closure the `Plot` widget calls when a handle's domain changes:
-`Plot::on_change(handle, f)` (the app then owns that domain), `Plot::on_brush(handle, f)` and
-`Plot::on_hover(f)`.
-
-*Gesture.* A wheel burst, a drag or a brush on the `Plot` widget: pointer input queued per frame,
-applied through `zink_d3`'s `Zoom`, `BrushX` or `BrushY`, with the layout held still until the
-gesture ends.
-
-*Tile.* A 256 × 256 device-px square of a plot area, the unit the `Plot` widget renders, caches and
-moves. A plot area has one grid of tiles, anchored at a data point so that a pan by whole device
-pixels moves every tile unchanged, plus a ring of tiles around it rendered ahead of need.
-
-*Preview.* An image the `Plot` widget shows while its sharp replacement renders: the previous tiles
-mapped onto the new view by one affine map per axis, soft until the new tiles land.
-
-*Cost model.* The `Plot` widget's prediction of a render's time: a fixed overhead per render plus a
-time per pixel and per drawing item, seeded by two constants measured on a reference figure and
-fitted to the widget's own renders on the machine it runs on, tiles apart from axis strips. It
-decides which renders run inline on the UI thread.
-
-*Render mode.* `zink_iced::plot::Render`: where changed cells render. `Auto` (inline while the cost
-model says they fit half the frame budget, the rest on the pool), `Inline` or `Worker`.
-
-*Caching.* `zink_iced::plot::Caching`: how the widget reuses rendered images. `On` (render again
-only what changed), `Off` (every cell whenever any changed) or `Verify` (render kept images again
-and compare, a diagnostic).
-
-*Probe.* `zink_iced::plot::Probe`: a channel of `plot::probe::Sample`s describing what each frame of
-a `Plot` cost and showed (UI stages, renders, previews), timed by a clock the app supplies. The
-widget's tests read their frames through it.
