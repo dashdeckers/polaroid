@@ -60,9 +60,9 @@ what a test is for. The setting holds for polaroid's tests too, which do not use
 == The one crate that was reviewed
 
 `zink_spec` is not in the table above. It was read against polaroid's code standard, and the
-places where it fell short of that were fixed. It has 5,129 lines under `src` in 39 files, the longest of
+places where it fell short of that were fixed. It has 5,142 lines under `src` in 39 files, the longest of
 233 lines; no unit test in `src`; no line over 100 characters; one doc comment of one line on each
-unit; and no lint of its own at its root. Its 156 tests are in `docs_zink/zink_spec`, each named
+unit; and no lint of its own at its root. Its 158 tests are in `docs_zink/zink_spec`, each named
 as the rule it pins, beside the 19 stored pictures of its example plots (@zink-spec).
 
 == Which crates are ports

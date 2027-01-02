@@ -9,7 +9,7 @@
 Zink's integration tests live beside this handbook, in `docs_zink/<crate>/`, as polaroid's live
 in `docs_polaroid/`; its unit tests are inside `src` (@zink-care). The crates but
 `zink_spec` have 294 unit tests, 2,813 integration tests and 326 doc examples, and one
-integration test is ignored. `zink_spec` has 156 integration tests.
+integration test is ignored. `zink_spec` has 158 integration tests.
 
 == One test binary per crate
 
