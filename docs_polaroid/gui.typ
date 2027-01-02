@@ -626,9 +626,9 @@ What the picks of a method offer of them is made once with the table, and not at
 #snip(
   "../polaroid_gui/src/card/chain/value.rs",
   item("Shape"),
-  item("named"),
-  item("shape"),
   item("drawn"),
+  item("set"),
+  item("shape"),
   item("block"),
 )
 
@@ -825,6 +825,10 @@ value is typed.
   there, which lays its arguments out. A call on the line of another has no line of its own,
   and no sign.
   #example("gui/chain.rs", "a_call_alone_on_the_line_of_an_argument_has_the_sign_and_is_laid_out_as_the_chain_it_is")
+- *A call alone in an argument is laid out where its line has no room,* until a person folds it, as a
+  call with a line of its own is: its values are cut lightly first, and it is drawn both ways for the
+  room to choose. One that a variant holds is laid out by its sign alone.
+  #example("gui/chain.rs", "a_call_alone_in_an_argument_is_laid_out_where_its_line_has_no_room")
 - *A name alone in an argument has the sign as well, and takes a call once it is laid out.*
   #example("gui/chain.rs", "a_name_alone_in_an_argument_has_the_sign_as_well_and_takes_a_call_once_it_is_laid_out")
 - *A call alone in a variant has its sign on the line of the variant:* at its end, and once the

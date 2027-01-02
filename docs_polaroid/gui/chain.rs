@@ -1215,6 +1215,27 @@ fn a_call_alone_on_the_line_of_an_argument_has_the_sign_and_is_laid_out_as_the_c
 }
 
 #[test]
+fn a_call_alone_in_an_argument_is_laid_out_where_its_line_has_no_room() -> Result {
+    // whether what the argument holds stands on the line of its name
+    let is_beside = |editor: &Editor, held: &str| -> Result<bool> {
+        let (name, held) = (found(editor, "other=")?, found(editor, held)?);
+        Ok(name.center_y() == held.center_y())
+    };
+    let mut editor = filtered(col("n").gt(col("m")))?;
+    turned(&mut editor, "m")?;
+    assert!(is_beside(&editor, "m")?);
+    let long = "a".repeat(40);
+    let mut editor = filtered(col("n").gt(col(&long)))?;
+    assert!(!is_beside(&editor, &long)?);
+    // a person folds it by the sign after its name all the same, and then its value gives way
+    let name = found(&editor, "other=")?;
+    let sign = name.x + name.width + spacing::XS + control::S / 2.0;
+    press(&mut editor, &[(sign, name.center_y())]);
+    assert!(is_beside(&editor, &long)?);
+    Ok(())
+}
+
+#[test]
 fn a_name_alone_in_an_argument_has_the_sign_as_well_and_takes_a_call_once_it_is_laid_out() -> Result
 {
     let mut named = named();

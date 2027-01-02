@@ -9,7 +9,7 @@ use polaroid_core::names::{self, Kind};
 use polaroid_edit::{Edit, Place};
 use polaroid_form::Control;
 use polaroid_iced::theme::{control, spacing};
-use polaroid_iced::{Sign, grip, signed};
+use polaroid_iced::{Sign, either, grip, signed};
 use serde_json::Value;
 
 use super::{call, code, link, listed};
@@ -171,26 +171,6 @@ fn slotted<'a>(
     slot(gripped.boxed(), &place, kind(field.is_expr), looks)
 }
 
-/// Returns `part`, which lies under `root`, after its `name`, as an argument of a call, a
-/// field of an object and an entry of a map are: the name says what the part is for, and
-/// what the part holds is lifted by its grip.
-pub fn named<'a>(
-    name: String,
-    part: Part<'a>,
-    root: &Place,
-    looks: Looks<'a>,
-    is_laid: bool,
-) -> Element<'a, Message> {
-    let says = part
-        .field
-        .help
-        .as_deref();
-    let name = looks
-        .help
-        .beside(code(name), says);
-    drawn(Some(name), true, part, root, looks, is_laid)
-}
-
 /// Returns `item` before the cross that takes `part`, which lies under `root`, out of the
 /// list or the map it is in, where the file has it.
 fn taken<'a>(
@@ -218,9 +198,9 @@ fn taken<'a>(
 /// list, several of a few values, a tuple and a map stand between their brackets, an object
 /// is its fields after their names, in brackets where it `is_bare`, a variant is its tag
 /// before what it holds, and what holds nothing and is no single value reads `None`. Where
-/// it `is_laid`, what is more than a line is a block, a chain as its lines, and a list ends
-/// in a plus that adds an item, as what holds nothing ends in one that starts it. Where it
-/// `is_gripped`, its slot has the grip that lifts it.
+/// it `is_laid`, what is more than a line is a block, and a list ends in a plus that adds an
+/// item, as what holds nothing ends in one that starts it. The `chain` of a value that is laid
+/// out is its lines. Where it `is_gripped`, its slot has the grip that lifts it.
 fn shape<'a>(
     part: Part<'a>,
     root: &Place,
@@ -228,14 +208,14 @@ fn shape<'a>(
     is_laid: bool,
     is_bare: bool,
     is_gripped: bool,
+    chain: Option<&'a Chain>,
 ) -> Shape<'a> {
     let Part { form, field, .. } = part;
     let place = under(root, field.at.as_str());
     let (shown, tone) = shown(form, field);
     let within = looks.within(&field.at);
     let parts = part.parts();
-    // what is alone stands on the line of its argument until the argument is laid out
-    let chain = laid(part, looks).filter(|_| is_laid);
+    let chain_of = |part| laid(part, looks).filter(|_| is_laid);
     let held = shown
         .as_array()
         .map_or(&[][..], Vec::as_slice);
@@ -287,7 +267,8 @@ fn shape<'a>(
         }
         // an object of the one field `inner` is what Polars wraps a value in, and reads as it
         (None, Control::Object, &[inner]) if inner.key() == "inner" => {
-            return shape(inner, root, looks, is_laid, is_bare, is_gripped);
+            let chain = chain_of(inner);
+            return shape(inner, root, looks, is_laid, is_bare, is_gripped, chain);
         }
         (None, Control::Object, fields) => {
             let is_block = is_laid && !fields.is_empty();
@@ -297,7 +278,10 @@ fn shape<'a>(
             };
             let fields = fields
                 .iter()
-                .map(|&item| named(format!("{}=", item.key()), item, root, looks, is_laid));
+                .map(|&item| {
+                    let name = Some(format!("{}=", item.key()));
+                    drawn(name, true, item, root, looks, is_laid)
+                });
             (open, fields.collect(), close.into(), is_block)
         }
         (None, Control::Map(_), entries) => {
@@ -306,8 +290,8 @@ fn shape<'a>(
             let entries = entries
                 .iter()
                 .map(|&item| {
-                    let key = format!("\"{}\":", item.key());
-                    taken(named(key, item, root, looks, is_laid), item, root)
+                    let key = Some(format!("\"{}\":", item.key()));
+                    taken(drawn(key, true, item, root, looks, is_laid), item, root)
                 });
             (text("{"), entries.collect(), "}".into(), is_block)
         }
@@ -318,7 +302,7 @@ fn shape<'a>(
                 Control::Tuple => ("", "", ""),
                 _ => tag(&key),
             };
-            let inner = shape(held, root, looks, is_laid, false, false);
+            let inner = shape(held, root, looks, is_laid, false, false, chain_of(held));
             let open = row![
                 slotted(part, root, looks, is_gripped),
                 code(open),
@@ -354,23 +338,57 @@ fn shape<'a>(
     }
 }
 
-/// Returns `part`, which lies under `root`, as code after what stands `before` it: on that
-/// line, or where it `is_laid` and is more than a line, its parts one step in under it. Where
-/// it `is_gripped` and is a slot that holds something, the grip that lifts that stands close
-/// before it, in its slot. What may hold nothing and holds something ends in the cross that
-/// puts nothing, and a call or a name that is alone, itself or in a variant, has the sign that
-/// lays it out as a chain or folds it.
+/// Returns `part`, which lies under `root`, as code after its `name`, as an argument of a call, a
+/// field of an object and an entry of a map are: [`set`] on the line of the name or laid out. Where
+/// it `is_laid` and is one call that no person folded, its room chooses between the two.
 pub fn drawn<'a>(
-    before: Option<Element<'a, Message>>,
+    name: Option<String>,
     is_gripped: bool,
     part: Part<'a>,
     root: &Place,
     looks: Looks<'a>,
     is_laid: bool,
 ) -> Element<'a, Message> {
+    let set = |chain| set(name.clone(), is_gripped, part, root, looks, is_laid, chain);
+    // a name has no value that gives way
+    let is_call = matches!(part.chain(), Some(one) if one.folds() && one.lines[0].call.is_some());
+    let own = looks.within(&part.field.at);
+    match own.chain.laid() {
+        chosen @ (None | Some(true)) if is_laid && is_call && part.is_plain() => {
+            either(set(None), set(part.chain()))
+                .other(chosen.is_some())
+                .boxed()
+        }
+        // what is alone stands on the line of its argument until the argument is laid out
+        _ => set(laid(part, looks).filter(|_| is_laid)),
+    }
+}
+
+/// Returns `part`, which lies under `root`, as code after what stands `before` it: on that
+/// line, or where it `is_laid` and is more than a line, its parts one step in under it. Where
+/// it `is_gripped` and is a slot that holds something, the grip that lifts that stands close
+/// before it, in its slot. What may hold nothing and holds something ends in the cross that
+/// puts nothing, and a call or a name that is alone, itself or in a variant, has the sign that
+/// lays it out as a chain or folds it: laid out, its `chain` is its lines.
+fn set<'a>(
+    name: Option<String>,
+    is_gripped: bool,
+    part: Part<'a>,
+    root: &Place,
+    looks: Looks<'a>,
+    is_laid: bool,
+    chain: Option<&'a Chain>,
+) -> Element<'a, Message> {
     let field = part.field;
     let place = under(root, field.at.as_str());
-    let shape = shape(part, root, looks, is_laid, before.is_none(), is_gripped);
+    let says = field
+        .help
+        .as_deref()
+        .filter(|_| is_gripped);
+    let help = looks.help;
+    let before = name.map(|name| help.beside(code(name), says));
+    let is_bare = before.is_none();
+    let shape = shape(part, root, looks, is_laid, is_bare, is_gripped, chain);
     let (shown, _) = shown(part.form, field);
     let chain = part.chain();
     // the line of a chain has a cross of its own

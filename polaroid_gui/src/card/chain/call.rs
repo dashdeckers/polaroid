@@ -95,12 +95,7 @@ pub fn on_line<'a>(
                         Some(name) if !part.is_plain() => row![code(name.clone()), dots()]
                             .align_y(Center)
                             .boxed(),
-                        name => {
-                            let name = name
-                                .clone()
-                                .map(|name| code(name).boxed());
-                            value::drawn(name, false, part, &place, looks, false)
-                        }
+                        name => value::drawn(name.clone(), false, part, &place, looks, false),
                     })
             })
             .collect(),
@@ -195,10 +190,10 @@ pub fn view<'a>(
                     && value::laid(whole, looks).is_none();
                 let cross = (is_cleared && is_bare && value::is_pill(&arg.form.args))
                     .then(|| value::cross(place.clone(), puts));
-                let name = format!("{}=", arg.name);
+                let name = Some(format!("{}=", arg.name));
                 Some(
                     row![
-                        value::named(name, whole, &place, looks, true),
+                        value::drawn(name, true, whole, &place, looks, true),
                         cross
                     ]
                     .spacing(spacing::XXS)
