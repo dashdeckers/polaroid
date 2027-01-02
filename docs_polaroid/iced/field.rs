@@ -6,7 +6,7 @@ use iced::keyboard::key::Named;
 use iced::keyboard::{self, Key, Modifiers};
 use iced::mouse::ScrollDelta;
 use iced::widget::{column, container, row, space, text};
-use iced::{Event, Fill, Point, Rectangle, Size, Vector, Widget};
+use iced::{Element, Event, Fill, Point, Rectangle, Size, Vector, Widget};
 use polaroid_iced::theme::field::{CODE, Tone};
 use polaroid_iced::theme::{LIGHT, font, light, size, spacing};
 use polaroid_iced::{
@@ -23,7 +23,7 @@ use polaroid_iced::{
     word,
 };
 
-use super::kit::WINDOW;
+use super::kit::{Shot, WINDOW};
 use super::{Result, drag, focused, is_alike, pressed, shot, simulator, step_back};
 
 /// The height of a line of fields in a picture.
@@ -428,6 +428,166 @@ fn a_field_of_code_shows_all_of_what_is_typed_into_it() -> Result {
         let ground = given.at(400.0, 300.0);
         assert!(across().any(|(x, y)| !is_alike(given.at(x, y), ground)));
     }
+    Ok(())
+}
+
+/// Returns a field of code or a pick that holds `held`, on a line of 120 points.
+fn cut(
+    held: &'static str,
+    is_pick: bool,
+) -> Element<'static, Message> {
+    let value = match is_pick {
+        true => typed_pick("", Some(&held), vec![held], |_| Message::Left).boxed(),
+        false => fitted("", held, Tone::Given)
+            .on_input(Message::Typed)
+            .boxed(),
+    };
+    column![
+        container(value).width(120),
+        text("beside")
+    ]
+    .boxed()
+}
+
+/// Checks whether two pictures are the same on the line through the middle of what lies at `value`.
+fn reads_alike(
+    one: &Shot,
+    other: &Shot,
+    value: Rectangle,
+) -> bool {
+    (4..2 * value.width as usize - 4)
+        .map(|half| (value.x + half as f32 / 2.0, value.center_y()))
+        .all(|(x, y)| is_alike(one.at(x, y), other.at(x, y)))
+}
+
+#[test]
+fn a_value_of_code_that_its_line_has_no_room_for_reads_its_two_ends() -> Result {
+    let (held, other) = (
+        "the_left_mmmmmmmmmmmm_the_right",
+        "the_left_wwwwwwwwwwwwwwwww_the_right",
+    );
+    for is_pick in [false, true] {
+        let drawn = |held: &'static str| -> Result<(Shot, Rectangle)> {
+            let mut simulator = simulator(cut(held, is_pick));
+            let value = simulator
+                .find(held)?
+                .bounds();
+            Ok((shot(&mut simulator, &light(), "field-cut")?, value))
+        };
+        let ((one, value), (two, _)) = (drawn(held)?, drawn(other)?);
+        assert_eq!(value.width, 120.0);
+        // what differs in the middle alone reads the same, and what ends otherwise does not
+        assert!(reads_alike(&one, &two, value));
+        let (ends_otherwise, _) = drawn("the_left_mmmmmmmmmmmm_the_light")?;
+        assert!(!reads_alike(&one, &ends_otherwise, value));
+        // the blank of the letters that are left out is the same on both sides
+        let well = one.at(value.x + 4.0, value.y + 5.0);
+        let inked = |x: f32| {
+            (10..2 * value.height as usize - 10)
+                .any(|half| !is_alike(one.at(x, value.y + half as f32 / 2.0), well))
+        };
+        let blank = |at: &dyn Fn(f32) -> f32| {
+            (6..)
+                .map(|half| half as f32 / 2.0)
+                .find(|&half| inked(at(half)))
+        };
+        let (left, right) = (
+            blank(&|half| value.x + half),
+            blank(&|half| value.x + value.width - half),
+        );
+        let (Some(left), Some(right)) = (left, right) else {
+            panic!("the value is drawn");
+        };
+        assert!(
+            (left - right).abs() <= 2.0,
+            "{left} on the left, {right} on the right"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn a_value_that_its_floor_makes_wider_than_its_share_is_typed_in_over_all_its_width() -> Result {
+    let held = "a_name_that_is_far_longer_than_half_of_its_line";
+    let line = row![
+        fitted("", held, Tone::Given).on_input(Message::Typed),
+        fitted("", "a_shorter_one_of_two", Tone::Given).on_input(Message::Typed),
+    ];
+    let mut simulator = simulator(container(either(line, text("laid out"))).width(430));
+    simulator.click(held)?;
+    simulator.tap_key(Named::End);
+    let field = simulator
+        .find(held)?
+        .bounds();
+    assert!(field.width > 430.0 / 2.0);
+    // the letters in sight before the caret at the end fill the field
+    let first = (field.x + 2.0 * CODE.left, field.center_y());
+    drag(&mut simulator, first, &[], true);
+    simulator.typewrite("x");
+    let told = simulator
+        .into_messages()
+        .last();
+    let Some(Message::Typed(typed)) = told else {
+        panic!("the field tells what is typed");
+    };
+    let seen = typed
+        .rsplit('x')
+        .next()
+        .map_or(0, str::len) as f32;
+    let letter = width_of("m", size::TEXT, font::MONO);
+    assert!(
+        seen * letter > field.width - 3.0 * letter,
+        "{seen} letters are in sight"
+    );
+    Ok(())
+}
+
+#[test]
+fn a_cut_value_has_all_of_the_line_that_a_short_one_and_a_plus_after_it_leave() -> Result {
+    let (held, short) = ("a_name_that_is_far_longer_than_its_line", "a_short_one");
+    let plus = typed_pick("+", None::<&&str>, vec!["many"], Message::Picked);
+    let line = row![
+        fitted("", held, Tone::Given).on_input(Message::Typed),
+        fitted("", short, Tone::Given).on_input(Message::Typed),
+        plus
+    ];
+    let mut simulator = simulator(container(line).width(240));
+    let mut wide = |shown: &str| -> Result<f32> {
+        Ok(simulator
+            .find(shown)?
+            .bounds()
+            .width)
+    };
+    let (value, short_one, plus) = (wide(held)?, wide(short)?, wide("+")?);
+    assert_eq!(
+        short_one,
+        width_of(short, size::TEXT, font::MONO) + CODE.x() + spacing::XS
+    );
+    assert_eq!(value + short_one + plus, 240.0);
+    Ok(())
+}
+
+#[test]
+fn a_field_of_code_that_is_typed_in_is_no_wider_than_its_line_and_follows_its_caret() -> Result {
+    let held = "a_name_that_is_far_longer_than_its_line";
+    let mut simulator = simulator(cut(held, false));
+    simulator.click(held)?;
+    simulator.tap_key(Named::End);
+    let field = simulator
+        .find(held)?
+        .bounds();
+    assert_eq!(field.width, 120.0);
+    // with the caret at the end, the first letter in sight is one of the last
+    let first = (field.x + 2.0 * CODE.left, field.center_y());
+    drag(&mut simulator, first, &[], true);
+    simulator.typewrite("x");
+    let told = simulator
+        .into_messages()
+        .last();
+    let Some(Message::Typed(typed)) = told else {
+        panic!("the field tells what is typed");
+    };
+    assert!(typed.find('x') > Some(20));
     Ok(())
 }
 

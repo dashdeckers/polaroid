@@ -1,7 +1,7 @@
 //! A call of a chain: on its line, or laid out, an argument to a line under its name.
 
 use iced::widget::row;
-use iced::{Center, Element, Widget};
+use iced::{Center, Element, Shrink, Widget};
 use polaroid_edit::Place;
 use polaroid_form::Control;
 use polaroid_iced::theme::spacing;
@@ -45,6 +45,8 @@ fn head<'a>(
         called.align_y(Center),
         code("(")
     ]
+    // the name of a call is whole, and what it takes gives way
+    .width(Shrink)
     .align_y(Center)
     .boxed()
 }

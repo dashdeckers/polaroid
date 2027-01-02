@@ -798,6 +798,15 @@ value is typed.
   room is the layout's to know, so such a call is drawn both ways and the toolkit shows the
   one its room allows (@iced). What a person chose by the sign is kept, whatever the room.
   #example("gui/chain.rs", "a_call_whose_line_is_wider_than_its_room_starts_laid_out_until_a_person_folds_it")
+- *A call is on its line while its values are cut lightly, and else laid out.* A name of which a
+  few letters are missing reads better on its line than under it, and one that is mostly dots does
+  not.
+  #example("gui/chain.rs", "a_call_is_on_its_line_while_its_values_are_cut_lightly_and_else_laid_out")
+- *A long value of a folded call gives way, so that the signs of its line stay in reach.* It reads
+  its two ends around three dots, and a short one beside it keeps its room (@iced). A call that a
+  person folds stays on its line: where that has no room its long values give way to nothing, and
+  its sign lays it out again.
+  #example("gui/chain.rs", "a_long_value_of_a_folded_call_gives_way_so_that_the_signs_of_its_line_stay_in_reach")
 - *A call that is changed where it is laid out stays laid out.* What its line shows may come
   to have the room, and a call that folded for it would hide what is being worked on. So a
   change made in a call that is laid out is told as the choice to lay it out, as a press on

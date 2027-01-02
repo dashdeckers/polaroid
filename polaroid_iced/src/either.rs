@@ -6,7 +6,7 @@ use iced::advanced::widget::{self, Tree, tree};
 use iced::advanced::{Shell, Widget, mouse, overlay, renderer};
 use iced::{Element, Event, Length, Rectangle, Renderer, Shrink, Size, Theme, Vector};
 
-use crate::field::is_focused;
+use crate::field::{gives, is_focused};
 
 /// Returns `first` where the width it is given holds all of it, and `other` where it does
 /// not. The first is as wide as what it holds. What holds the focus stays as it is drawn.
@@ -55,7 +55,7 @@ impl<Message> widget::Meta for Either<'_, Message> {}
 
 impl<Message> Widget<Message, Theme, Renderer> for Either<'_, Message> {
     fn size(&self) -> Size<Length> {
-        Size::new(Shrink, Shrink)
+        Size::new(gives(f32::INFINITY), Shrink)
     }
 
     fn tag(&self) -> tree::Tag {
@@ -79,23 +79,19 @@ impl<Message> Widget<Message, Theme, Renderer> for Either<'_, Message> {
         renderer: &Renderer,
         limits: &layout::Limits,
     ) {
-        // the first says how wide it is where nothing holds it in
-        let free = layout::Limits {
-            infinite: Size::new(
-                true,
-                limits
-                    .infinite
-                    .height,
-            ),
-            ..*limits
-        };
-        self.parts[0].layout(&mut tree.children[0], renderer, &free);
-        let fits = tree.children[0]
-            .size
-            .width
-            <= limits
-                .bounds()
-                .width;
+        let Size { width: room, .. } = limits.bounds();
+        let first = &mut tree.children[0];
+        // where nothing holds it in the first says how wide it is: whole, and else cut lightly
+        let fits = [f32::INFINITY, room]
+            .into_iter()
+            .any(|most| {
+                let mut free = *limits;
+                free.infinite.width = true;
+                free.max.width = most;
+                self.parts[0].layout(first, renderer, &free);
+                // what gives way to the last point of its room is a hair wider once it is summed up
+                first.size.width <= room + 0.1
+            });
         let state = tree
             .state
             .downcast_mut::<State>();
@@ -104,8 +100,8 @@ impl<Message> Widget<Message, Theme, Renderer> for Either<'_, Message> {
             state.shown = usize::from(self.is_other || !fits);
         }
         let shown = state.shown;
-        if shown == 1 {
-            self.parts[1].layout(&mut tree.children[1], renderer, limits);
+        if shown == 1 || !fits {
+            self.parts[shown].layout(&mut tree.children[shown], renderer, limits);
         }
         tree.children[shown].translation = Vector::ZERO;
         tree.size = tree.children[shown].size;

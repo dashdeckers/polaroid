@@ -502,7 +502,7 @@ refused stays outlined as an error while it is typed in.
   arrow, so it is typed in to narrow what it offers.
   #example("iced/field.rs", "a_pick_opens_the_list_that_a_pick_of_code_has")
 
-#snip("../polaroid_iced/src/field.rs", item("fit"), item("fitted"), item("word"))
+#snip("../polaroid_iced/src/field.rs", item("gives"), item("fit"), item("given"), item("fitted"), item("word"))
 #snip("../polaroid_iced/src/theme/button.rs", item("word"))
 
 A line of code is read as it is written, so a field and a pick that stand on one are as wide
@@ -523,6 +523,19 @@ colour, which says that it is pressed and not typed.
   the outline, and the field is then as wide as what it holds. A room without end is given one,
   since a text that reads from the right is laid out from there.
   #example("iced/field.rs", "a_field_of_code_shows_all_of_what_is_typed_into_it")
+- *A value of code that its line has no room for reads its two ends,* around three dots, so that it
+  says that it is cut, in the middle of its room, so that no blank at its end reads as a space.
+  What stands beside it on its line has its room first, and what is left is the value's: a bracket
+  or a sign after it stays in sight. Of several on one line each is handed an equal share in their
+  order, and a later one what an earlier one left.
+  #example("iced/field.rs", "a_value_of_code_that_its_line_has_no_room_for_reads_its_two_ends")
+- *A cut value has all of the line that a short one and a plus after it leave:* what is no longer
+  than about twelve letters keeps its room, and takes no share that it does not fill.
+  #example("iced/field.rs", "a_cut_value_has_all_of_the_line_that_a_short_one_and_a_plus_after_it_leave")
+- *A value that its floor makes wider than its share is typed in over all its width.*
+  #example("iced/field.rs", "a_value_that_its_floor_makes_wider_than_its_share_is_typed_in_over_all_its_width")
+- *A field of code that is typed in is no wider than its line, and follows its caret there.*
+  #example("iced/field.rs", "a_field_of_code_that_is_typed_in_is_no_wider_than_its_line_and_follows_its_caret")
 - *A pick of code has no room at its sides, and its outline lies about it and is pressed as
   it is,* so `pl.` and the data type picked after it read as one word, the outline that
   shows under the cursor moves nothing on the line, and a plus is no smaller to press than
@@ -704,12 +717,18 @@ to the next.
 A line that is wider than the room it has is cut, and what stands at its end is out of reach.
 Only the layout knows that room, so `either` takes two drawings of the same thing and lays
 out the one its room allows: the first where the width it is given holds all of it, and else
-the other. The one that is not shown keeps its tree and hears of nothing.
+the other. The first says twice how wide it is where nothing holds it in: whole, and where that
+is too wide with its values of code cut as its room asks for, but each no more than lightly. It is
+drawn as it was when it fitted. The one that is not shown keeps its tree and hears of nothing.
 
 - *Either shows the first where the width it is given holds it, and else the other.*
   #example("iced/either.rs", "either_shows_the_first_where_the_width_it_is_given_holds_it_and_else_the_other")
+- *A value of code gives way lightly before the other is shown:* by a quarter of itself at the
+  most, and never to less than about twelve letters, so a short one is whole.
+  #example("iced/either.rs", "a_value_of_code_gives_way_lightly_before_the_other_is_shown")
 - *What holds the focus stays as it is drawn until it is left,* so that what is typed into
-  does not move under the caret for what is typed.
+  does not move under the caret for what is typed. Where the first is wider than its room then, it
+  is laid out in that room.
   #example("iced/either.rs", "what_holds_the_focus_stays_as_it_is_drawn_until_it_is_left")
 - *The other is shown whatever the room where it is chosen.* A choice that is made while the
   room chose is told to the same widget, so its tree stays, and with it the focus of a field

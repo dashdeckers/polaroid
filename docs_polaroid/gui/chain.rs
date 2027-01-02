@@ -1069,6 +1069,53 @@ fn a_call_whose_line_is_wider_than_its_room_starts_laid_out_until_a_person_folds
 }
 
 #[test]
+fn a_call_is_on_its_line_while_its_values_are_cut_lightly_and_else_laid_out() -> Result {
+    // a card has the room of 33 letters of a text on the line of `eq`
+    for (letters, is_laid) in [
+        (33, false),
+        (40, false),
+        (50, true),
+    ] {
+        let text = "a".repeat(letters);
+        let editor = filtered(col("n").eq(lit(text.as_str())))?;
+        seen(&editor, &text)?;
+        assert_eq!(
+            seen(&editor, "other=").is_ok(),
+            is_laid,
+            "of {letters} letters"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn a_long_value_of_a_folded_call_gives_way_so_that_the_signs_of_its_line_stay_in_reach() -> Result {
+    let name = "a".repeat(60);
+    let mut editor = chained(col("n").alias(&name))?;
+    turned(&mut editor, "alias")?;
+    let value = found(&editor, &name)?;
+    assert_eq!(value.center_y(), found(&editor, "alias")?.center_y());
+    // the sign after the bracket lays the call out again
+    turned(&mut editor, &name)?;
+    seen(&editor, "name=")?;
+    // a long value beside a short one leaves the bracket and the signs in the sidebar as well
+    let mut editor = chained(
+        col("n")
+            .str()
+            .replace(lit(name.as_str()), lit("new"), false),
+    )?;
+    turned(&mut editor, "str.replace")?;
+    assert_eq!(
+        found(&editor, &name)?.center_y(),
+        found(&editor, "new")?.center_y()
+    );
+    // what stands for the options it leaves out is followed by the bracket and the sign
+    turned(&mut editor, "…")?;
+    seen(&editor, "pattern=")?;
+    Ok(())
+}
+
+#[test]
 fn a_call_that_is_changed_where_it_is_laid_out_stays_laid_out() -> Result {
     let mut name = "a".repeat(24);
     let mut editor = chained(col("n").alias(&name))?;

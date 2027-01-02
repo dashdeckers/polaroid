@@ -3,15 +3,16 @@
 use iced::advanced::layout::{self, Layout};
 use iced::advanced::shell::Tracking;
 use iced::advanced::text::editor::{Binding, Motion};
-use iced::advanced::text::{Alignment, Fragment, Input, IntoFragment, input};
+use iced::advanced::text::{Alignment, Fragment, Input, IntoFragment, Renderer as _, input};
 use iced::advanced::widget::operation::{self, Focusable, Outcome, TextInput, focusable};
 use iced::advanced::widget::{self, Operation, Tree, tree};
-use iced::advanced::{Renderer as _, Shell, Widget, mouse, renderer};
+use iced::advanced::{Renderer as _, Shell, Text, Widget, mouse, renderer};
 use iced::widget::text::Wrapping;
 use iced::widget::text_input::{self, Status};
 use iced::widget::{Button, button, text};
 use iced::{Element, Event, Font, Length, Padding, Rectangle, Renderer, Size, Theme, window};
 
+use crate::measure::set;
 use crate::theme::field::{CODE, PAD, Tone, typed};
 use crate::theme::{self, font, size, spacing};
 use crate::width_of;
@@ -19,6 +20,28 @@ use crate::width_of;
 /// The room the line of a field or a pick of code has where its parent gives as much. It is
 /// wider than any text, and has an end, from which a text that reads from the right is laid out.
 pub(crate) const ROOM: f32 = 100_000.0;
+
+/// Returns the width of code that is `wide` whole: that, and no more than its line leaves. What is
+/// short has nothing to give, and takes no share from what gives way.
+pub(crate) fn gives(wide: f32) -> Length {
+    let gives = Length::Fit.stack(Length::Fill.max(0.0));
+    [Length::Fit, gives][usize::from(wide > LEAST)]
+}
+
+/// The width that a value of code keeps where its line is measured: about twelve letters.
+pub(crate) const LEAST: f32 = 12.0 * 0.6 * size::TEXT;
+
+/// Returns how wide a value of code is under `limits` that is `wide` whole. Where nothing holds its
+/// line in, the line is measured, and the value gives way lightly: by a quarter at the most.
+pub(crate) fn given(
+    wide: f32,
+    limits: &layout::Limits,
+) -> f32 {
+    let layout::Limits { max, infinite, .. } = limits;
+    let light = f32::max(0.75 * wide, LEAST);
+    let least = [0.0, light][usize::from(infinite.width)];
+    wide.min(f32::max(max.width, least))
+}
 
 /// Returns a field to type in that holds `value`, or shows `placeholder` while it is empty.
 pub fn field<'a, Message>(
@@ -63,6 +86,8 @@ pub struct Field<'a, Message> {
 struct State {
     input: Input<Renderer>,
     told: Option<Tracking>,
+    /// Whether its text is wider than its line lets it be.
+    is_cut: bool,
 }
 
 impl<'a, Message> Field<'a, Message> {
@@ -183,12 +208,14 @@ pub(crate) fn follow<Message>(
 }
 
 /// Draws the field of the line `input` at `bounds` in `style`: its well, its outline and its text.
+/// Code that is `cut` to a room reads its two ends in the middle of it until it is typed in.
 pub(crate) fn draw(
     input: &Input<Renderer>,
     renderer: &mut Renderer,
     style: text_input::Style,
     bounds: Rectangle,
     viewport: &Rectangle,
+    cut: Option<Rectangle>,
 ) {
     renderer.fill_quad(
         renderer::Quad {
@@ -198,6 +225,19 @@ pub(crate) fn draw(
         },
         style.background,
     );
+    if let Some(within) = cut
+        && !input.is_focused()
+    {
+        let held = input
+            .text()
+            .into_owned();
+        let dotted = Text {
+            align_x: Alignment::Center,
+            ellipsis: text::Ellipsis::Middle,
+            ..set(held, size::TEXT, font::MONO, within.size())
+        };
+        return renderer.fill_text(dotted, within.center(), style.value, *viewport);
+    }
     input.draw(
         renderer,
         bounds,
@@ -214,7 +254,8 @@ impl<Message> widget::Meta for Field<'_, Message> {}
 
 impl<Message: Clone> Widget<Message, Theme, Renderer> for Field<'_, Message> {
     fn size(&self) -> Size<Length> {
-        let width = [Length::Fill, Length::Fit][usize::from(self.is_code)];
+        let code = gives(fit(&self.value));
+        let width = [Length::Fill, code][usize::from(self.is_code)];
         Size::new(width, Length::Fit)
     }
 
@@ -226,6 +267,7 @@ impl<Message: Clone> Widget<Message, Theme, Renderer> for Field<'_, Message> {
         tree::State::new(State {
             input: Input::new(),
             told: None,
+            is_cut: false,
         })
     }
 
@@ -253,9 +295,12 @@ impl<Message: Clone> Widget<Message, Theme, Renderer> for Field<'_, Message> {
                 .input
                 .overwrite(&self.value);
         }
-        // the room of a line of code does not follow its text, or a key would scroll it
+        let wide = fit(&state.input.text()) + spacing::XS;
+        let given = given(wide, limits);
+        // a line of code has the room of its field at the least, or what is typed would scroll early
+        let room = ROOM.min(f32::max(given, f32::max(limits.max.width, LEAST)));
         let (width, alignment) = match self.is_code {
-            true => (Length::Fixed(ROOM), Alignment::Left),
+            true => (Length::Fixed(room), Alignment::Left),
             false => (Length::Fill, Alignment::Default),
         };
         tree.size = state.input.layout(
@@ -281,8 +326,8 @@ impl<Message: Clone> Widget<Message, Theme, Renderer> for Field<'_, Message> {
                 .move_cursor_to_end();
         }
         if self.is_code {
-            let wide = fit(&state.input.text()) + spacing::XS;
-            tree.size.width = limits.resolve_width(Length::Fit, wide);
+            tree.size.width = given;
+            state.is_cut = wide > given;
         }
     }
 
@@ -397,7 +442,9 @@ impl<Message: Clone> Widget<Message, Theme, Renderer> for Field<'_, Message> {
             .status
             .unwrap_or(Status::Active);
         let style = typed(self.tone, self.is_code)(theme, status);
-        draw(&state.input, renderer, style, layout.bounds(), viewport);
+        let (bounds, is_cut) = (layout.bounds(), state.is_cut);
+        let cut = is_cut.then(|| bounds.shrink(self.room()));
+        draw(&state.input, renderer, style, bounds, viewport, cut);
     }
 }
 

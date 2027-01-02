@@ -17,7 +17,7 @@ use iced::widget::text_input::Status;
 use iced::{Event, Length, Padding, Point, Rectangle, Renderer, Size, Theme, Vector};
 
 use self::list::{LINE, LINES, List, tall};
-use crate::field::{ROOM, draw, fit, follow};
+use crate::field::{LEAST, ROOM, draw, fit, follow, given, gives};
 use crate::measure::set;
 use crate::menu::BAR;
 use crate::theme::field::{CODE, PAD, Tone, narrowed, typed};
@@ -99,6 +99,8 @@ struct State<T> {
     input: Input<Renderer>,
     /// What it holds, as its text was last told to read while it is not typed in.
     held: Option<String>,
+    /// Whether it is code that its line has not the room for.
+    is_cut: bool,
     /// What has every word typed, the nearest first.
     near: Vec<T>,
     /// The lines of its list: those as they are written, or what is typed as it will be.
@@ -220,7 +222,9 @@ where
     Message: Clone,
 {
     fn size(&self) -> Size<Length> {
-        Size::new(Length::Shrink, Length::Shrink)
+        let code = gives(fit(&self.held));
+        let width = [code, Length::Shrink][usize::from(self.well.is_some())];
+        Size::new(width, Length::Shrink)
     }
 
     fn tag(&self) -> tree::Tag {
@@ -231,6 +235,7 @@ where
         tree::State::new(State::<T> {
             input: Input::new(),
             held: None,
+            is_cut: false,
             near: Vec::new(),
             lines: Vec::new(),
             marked: 0,
@@ -279,12 +284,19 @@ where
             true => fit(&self.shown).max(fit(&typed)) + spacing::XS,
             false => fit(&self.shown),
         };
+        // the outline of one of code is none of its width
+        let about = self
+            .well
+            .map_or(0.0, |_| self.room().x());
+        let wide = width - CODE.x() + about;
+        let given = given(wide, limits);
         // a key moves no line aside that has more room than the text before it
+        let room = ROOM.min(f32::max(given, f32::max(limits.max.width, LEAST)));
         let field = state.input.layout(
             renderer,
             limits,
             input::Layout {
-                width: Length::Fixed(ROOM),
+                width: Length::Fixed(room),
                 height: Length::Shrink,
                 padding: self.room(),
                 placeholder: &self.shown,
@@ -296,12 +308,8 @@ where
                 is_secure: false,
             },
         );
-        // the outline of one of code is none of its width
-        let about = self
-            .well
-            .map_or(0.0, |_| self.room().x());
-        let wide = limits.resolve_width(Length::Fit, width - CODE.x() + about);
-        tree.size = Size::new(wide, field.height);
+        tree.size = Size::new(given, field.height);
+        state.is_cut = self.well.is_none() && wide > given;
     }
 
     fn operate(
@@ -448,7 +456,7 @@ where
         let state = tree
             .state
             .downcast_ref::<State<T>>();
-        let bounds = self.outlined(layout.bounds());
+        let (bounds, is_cut) = (self.outlined(layout.bounds()), state.is_cut);
         let status = self
             .status
             .unwrap_or(Status::Active);
@@ -456,7 +464,8 @@ where
             Some(tone) => typed(tone, false)(theme, status),
             None => narrowed(theme, status),
         };
-        draw(&state.input, renderer, style, bounds, viewport);
+        let cut = is_cut.then(|| bounds.shrink(self.room()));
+        draw(&state.input, renderer, style, bounds, viewport, cut);
         if self.well.is_some() {
             let room = Size::new(ARROW, bounds.height);
             let arrow = Text {
